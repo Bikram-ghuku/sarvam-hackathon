@@ -1,0 +1,86 @@
+[
+ {
+  "id": "hi_00",
+  "lang": "hi",
+  "text": "मैंने कल अपना पुराना बैंक अकाउंट बंद करवा दिया, उसमें सिर्फ़ बारह हज़ार रुपये बचे थे।",
+  "url": "/clips/hi_00.wav",
+  "seconds": 6.7
+ },
+ {
+  "id": "hi_01",
+  "lang": "hi",
+  "text": "दादी, डॉक्टर ने बोला है कि मंगलवार को पाँच बजे, नहीं नहीं, छह बजे चेकअप है।",
+  "url": "/clips/hi_01.wav",
+  "seconds": 7.3
+ },
+ {
+  "id": "hi_02",
+  "lang": "hi",
+  "text": "राहुल की शादी के लिए हमने ढाई लाख का बजट रखा है, लेकिन पापा अभी तक नहीं माने।",
+  "url": "/clips/hi_02.wav",
+  "seconds": 6.7
+ },
+ {
+  "id": "hi_03",
+  "lang": "hi",
+  "text": "मैं इस बार दिवाली पर कोलकाता नहीं आ पाऊँगा, ऑफिस से छुट्टी नहीं मिली।",
+  "url": "/clips/hi_03.wav",
+  "seconds": 5.9
+ },
+ {
+  "id": "bn_00",
+  "lang": "bn",
+  "text": "দিদা, আমি পরশু সকাল দশটার ফ্লাইটে কলকাতা পৌঁছব, তুমি চিন্তা কোরো না।",
+  "url": "/clips/bn_00.wav",
+  "seconds": 8.5
+ },
+ {
+  "id": "bn_01",
+  "lang": "bn",
+  "text": "মা বলেছে বাড়ির কাজের জন্য দেড় লাখ টাকা লাগবে, না না, দুই লাখ।",
+  "url": "/clips/bn_01.wav",
+  "seconds": 7.2
+ },
+ {
+  "id": "bn_02",
+  "lang": "bn",
+  "text": "রিমির পরীক্ষার রেজাল্ট বৃহস্পতিবার বেরোবে, ও এখনও খুব নার্ভাস।",
+  "url": "/clips/bn_02.wav",
+  "seconds": 6.4
+ },
+ {
+  "id": "bn_03",
+  "lang": "bn",
+  "text": "বাবা আজ ওষুধ খায়নি, তুমি একটু মনে করিয়ে দিও।",
+  "url": "/clips/bn_03.wav",
+  "seconds": 5.3
+ },
+ {
+  "id": "en_00",
+  "lang": "en",
+  "text": "Mom, I booked your tickets for the twenty-third, the train leaves at seven fifteen in the morning.",
+  "url": "/clips/en_00.wav",
+  "seconds": 6.8
+ },
+ {
+  "id": "en_01",
+  "lang": "en",
+  "text": "We paid forty thousand rupees for the new fridge, not fifty, the shop gave us a discount.",
+  "url": "/clips/en_01.wav",
+  "seconds": 6.8
+ },
+ {
+  "id": "en_02",
+  "lang": "en",
+  "text": "Please tell Dadu I will call him on Sunday evening, not Saturday.",
+  "url": "/clips/en_02.wav",
+  "seconds": 5.7
+ },
+ {
+  "id": "en_03",
+  "lang": "en",
+  "text": "Riya got admission in Pune, her classes start on the third of January.",
+  "url": "/clips/en_03.wav",
+  "seconds": 5.8
+ }
+]

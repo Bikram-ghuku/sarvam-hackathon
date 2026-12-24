@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Setu tokens. World: the inland letter — warm paper, ink, a postmark red.
+   Light (warm) ramp for home and memory, dark (warm) ramp for the call. */
+@theme {
+  --color-paper: #f7f4ee;
+  --color-card: #fdfbf7;
+  --color-raised: #efe9df;
+  --color-ink: #1f1b16;
+  --color-ink-2: #5e554a;
+  --color-ink-3: #7b7266;
+  --color-postmark: #b8430f;       /* accent; 5.3:1 on card */
+  --color-postmark-soft: #f3e2d6;
+  --color-aero: #dfe7ef;           /* inland-letter blue, only inside moments */
+
+  --color-night: #12110f;
+  --color-night-1: #161513;
+  --color-night-2: #1c1a18;
+  --color-night-3: #262421;
+  --color-chalk: #efe9de;
+  --color-chalk-2: #aaa398;
+  --color-chalk-3: #8a847a;
+  --color-ember: #e8834f;          /* accent on dark */
+
+  --color-ok: #16a34a;
+  --color-bad: #dc2626;
+
+  --font-sans: var(--font-figtree), var(--font-hind), var(--font-hind-bn), system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-sans); }
+
+/* Indic scripts need more line height than Latin */
+:lang(hi), :lang(bn) { line-height: 1.5; }
+/* Each script gets its own face first, so shared code points never fall to the wrong one */
+:lang(hi) { font-family: var(--font-hind), var(--font-figtree), sans-serif; }
+:lang(bn) { font-family: var(--font-hind-bn), var(--font-figtree), sans-serif; }
+
+.hairline { border-color: color-mix(in srgb, currentColor 9%, transparent); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.rise { animation: rise 360ms var(--ease-out) both; }
+
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+.drawer-in { animation: drawer-in 300ms var(--ease-out) both; }
+.drawer-fade { animation: fade-in 200ms var(--ease-out) both; }
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) { .rise, .drawer-in, .drawer-fade { animation: none } html { scroll-behavior: auto } }

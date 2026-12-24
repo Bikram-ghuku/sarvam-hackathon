@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.env
+data/
+runs/
+certs/
+
+# third-party documents: not ours to publish
+SHIKRA.pdf
+Sarvam-2.pdf
+*.pem
+.env.*
+!.env.example
