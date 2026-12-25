@@ -1,12 +1,12 @@
 "use client";
 
-import { Phone } from "lucide-react";
+import { LogIn, Phone } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type CallRecord, type Dashboard } from "@/lib/api";
+import { api, ApiError, type CallRecord, type Dashboard } from "@/lib/api";
 import { useUser } from "@/lib/useUser";
 import { CallDrawer, CallList, LatestLetter, callName } from "./calls";
-import { addDays, btnPrimary, card, daysBetween, gridStart, icon, iso, shortDay } from "./kit";
+import { addDays, btn, btnPrimary, card, daysBetween, gridStart, icon, input, iso, shortDay } from "./kit";
 import { DayPanel, Family, MonthGrid, UpNext, type DayItem } from "./plan";
 import { Shell } from "./shell";
 
@@ -17,6 +17,53 @@ function Stat({ label, value, note, accent = false }: { label: string; value: nu
       <p className={`mt-2 text-[28px] font-medium leading-none tabular-nums ${accent ? "text-ember" : "text-chalk"}`}>{value}</p>
       <p className="mt-2 truncate text-[13px] text-chalk-3">{note}</p>
     </div>
+  );
+}
+
+/** "q3m-rxmw", "Q3M RXMW", or a pasted invite link -> "q3m-rxmw". */
+function parseCode(raw: string): string | null {
+  const s = raw.trim().toLowerCase();
+  const tail = s.includes("/c/") ? s.split("/c/")[1].split(/[?#/]/)[0] : s;
+  const bare = tail.replace(/[^a-z0-9]/g, "");
+  const code = bare.length === 7 ? `${bare.slice(0, 3)}-${bare.slice(3)}` : tail;
+  return /^[a-hjkmnp-z2-9]{3}-[a-hjkmnp-z2-9]{4}$/.test(code) ? code : null;
+}
+
+/** Join someone else's call by its code, checked before leaving the dashboard. */
+function JoinWithCode() {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function join(e: React.FormEvent) {
+    e.preventDefault();
+    const code = parseCode(value);
+    if (!code) { setError("A code looks like q3m-rxmw"); return; }
+    setBusy(true); setError(null);
+    try {
+      const room = await api<{ full: boolean }>(`/api/rooms/${code}`);
+      if (room.full) { setError("That call already has two people"); return; }
+      router.push(`/c/${code}`);
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 404 ? "No call with that code. It may have ended" : "Couldn't reach Setu. Try again");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={join} className="flex flex-col gap-1">
+      <div className="flex gap-2">
+        <label className="sr-only" htmlFor="join-code">Call code</label>
+        <input id="join-code" value={value} onChange={(e) => { setValue(e.target.value); setError(null); }}
+          placeholder="Code or link" autoComplete="off" spellCheck={false} aria-invalid={!!error}
+          aria-describedby={error ? "join-error" : undefined}
+          className={`${input} w-[168px] font-mono`} />
+        <button disabled={busy || !value.trim()} className={`${btn} h-10`}><LogIn {...icon} />Join</button>
+      </div>
+      {error && <p id="join-error" role="alert" className="text-[13px] text-[#f0a080]">{error}</p>}
+    </form>
   );
 }
 
@@ -139,7 +186,10 @@ export function HomeDashboard() {
                 {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
               </p>
             </div>
-            <button onClick={() => startCall()} className={btnPrimary}><Phone {...icon} />Start a call</button>
+            <div className="flex flex-wrap items-start gap-2">
+              <JoinWithCode />
+              <button onClick={() => startCall()} className={btnPrimary}><Phone {...icon} />Start a call</button>
+            </div>
           </div>
           {error && <p role="alert" className="mt-4 text-[14px] text-[#f0a080]">{error}</p>}
 

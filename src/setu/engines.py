@@ -35,6 +35,8 @@ def other_model(tgt: str) -> str:
 
 
 _SILENCE_80MS = bytes(1280 * 2)    # 80 ms of 16 kHz s16le silence
+# Short replies whose voice is kept on disk and replayed (see SarvamEngine.tts)
+PHRASE_CHARS, PHRASE_WORDS = 40, 4
 
 
 class SarvamSTT:
@@ -55,7 +57,8 @@ class SarvamSTT:
         """Finalise the sentence now. The realtime API's {"event": "flush"} only works with
         endpointing=manual and is ignored under its default VAD endpointing, which finalises
         after silence_ms of silence. The browser stops sending audio once you go quiet, so the
-        VAD might never hear that much: send it the silence instead (640 ms > 400 ms)."""
+        VAD might never hear that much: send it the silence instead (640 ms > 400 ms).
+        Manual endpointing was tried (2026-12-25): finals came no sooner live, so not used."""
         for _ in range(8):
             await self._ws.send(_SILENCE_80MS)
 
@@ -134,6 +137,27 @@ class SarvamEngine:
         return out
 
     async def tts(self, text: str, lang: str, gender: str | None = None):
+        """Voice for one sentence. Short replies ("ठीक है", "okay", "আচ্ছা") are kept on disk
+        after the first time they are said, so the next time they play at once, with no Bulbul
+        call; their translation is already cached the same way (sarvam.translate)."""
+        sp = sarvam.SPEAKERS.get(gender or "") or sarvam.VOICES[lang]
+        short = len(text) <= PHRASE_CHARS and len(text.split()) <= PHRASE_WORDS
+        c = sarvam._cache("voice", {"text": text, "lang": lang, "speaker": sp, "pace": sarvam.TTS_PACE})
+        if short and c.exists() and not sarvam.NO_CACHE:
+            pcm = c.read_bytes()
+            for i in range(0, len(pcm), 9600):          # 0.2 s pieces, like the live stream
+                yield pcm[i:i + 9600]
+            return
+        got = []
+        async for chunk in self._tts_live(text, lang, gender):
+            if short:
+                got.append(chunk)
+            yield chunk
+        if short and got:                               # only a sentence that finished cleanly
+            c.parent.mkdir(parents=True, exist_ok=True)
+            c.write_bytes(b"".join(got))
+
+    async def _tts_live(self, text: str, lang: str, gender: str | None = None):
         """Stream one sentence of voice on the language's shared socket. A dead socket (idle
         timeout, network) is reopened once; a sentence left half-read is never resumed, the
         socket is dropped so its leftover audio can't leak into the next sentence."""

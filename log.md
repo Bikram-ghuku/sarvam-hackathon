@@ -792,3 +792,77 @@ All translations correct. **Trade-off:** long single-verb hi/bn sentences now go
 **Not done: G2 आप/তুমি by relation.** Sarvam translate has no honorific option (`mode` is formal-only for sarvam-translate), and rewriting with sarvam-105b would add a model call per line.
 **Seen, not ours:** sarvam-translate renders "বাড়ির কাজের জন্য" (for house work) as "शादी के लिए" / "किराए के लिए".
 **Tests:** `tests/test_numbers.py` (PASS); mock room and accounts tests PASS. Spend estimate 82.4 → 84.7.
+
+## 2026-12-25 — Join with code on the dashboard
+The Overview header has a "Code or link" field and a Join button next to Start a call (`JoinWithCode` in dashboard.tsx). It accepts q3m-rxmw, Q3M RXMW or a pasted invite link, and checks `GET /api/rooms/{code}` before navigating. Messages: "A code looks like q3m-rxmw", "No call with that code. It may have ended", "That call already has two people". Browser check at 1440 and 390: all three cases right, no overflow, no console errors.
+
+## 2026-12-25 — Latency ideas round 2: decision
+Rejected by user as sloppy: (6) showing provisional captions while waiting for the verb (perceived latency only), (7) extra clause-boundary cuts before the sentence ends.
+Still on the table: (1) phrase table and cached voice for short replies, (2) warm the translate connection, (3) flush speech-to-text on speech_pause, (4) lower the voice buffer and play the first chunk at once, (5) pick the faster translator per language pair. Racing two translators (8) is held back for credit cost.
+
+## 2026-12-25 — Latency round 2: results
+User picked: (1) phrase caching yes, (2) warm translate connection no, (3) STT early finish if supported, (4) voice start sooner yes, (5) per-pair translator timing no (costs time).
+
+**(3) Manual STT endpointing.** Sarvam's realtime STT supports endpointing=manual with speech_start/speech_end (flush is manual-only). Partials still stream in manual mode.
+- Probe (hi_00, STT alone): VAD final 0.85 s after speech stopped; manual final 0.2-0.3 s after speech_end/flush.
+- Live A/B through the full pipeline (bench_ws, same session, cache off), final transcript after speech stopped:
+
+| Clip | VAD (today) | Manual |
+|---|---|---|
+| hi_00 | +0.59 | +0.58 |
+| bn_02 | +0.56 | +0.62 |
+| en_00 (2nd sentence) | +0.44 | +0.40 |
+| bn_03 | +0.54 | +0.62 |
+
+No gain live: the live VAD path (400 ms silence + 640 ms padding) already finalises as fast as the browser gate + speech_end. Reverted; kept a note in SarvamSTT.flush. Not worth the extra fallback logic.
+
+**(4) Voice start.** Bulbul max_chunk_length 150 vs 50: first audio 0.34 vs 0.36 s (hi), 0.34 vs 0.35 s (en). No effect; min_buffer_size is already the minimum (30) and we flush whole text. Bulbul's floor is ~0.34 s. Browser voice jitter buffer 0.05 -> 0.02 s (chunks arrive faster than real time).
+
+**(1) Phrase cache.** Translations were already cached on disk. Added a voice cache for short replies (<=40 chars, <=4 words), keyed by text, language, speaker and pace; only saved when the sentence finished cleanly; off under SETU_NO_CACHE. Live check "ठीक है": first 534 ms to first audio, second 0 ms. A repeated short reply now skips both translate and Bulbul.
+
+Note: translate latency varied run to run (final -> translated 0.9-1.5 s this session vs ~0.8 s before), and that variance dominates the end-to-end numbers. Credits ~ +3.7 for probes and the two benchmarks (estimate now 90.02).
+
+### Latency round 2: every number (2026-12-25)
+Raw files: runs/latency-r2/bench-vad.json, runs/latency-r2/bench-manual.json (gitignored).
+
+**STT probe, hi_00 alone (speech stops at 5.04 s, clip ends 6.64 s; 14 partials in every mode)**
+
+| Mode | End signal sent | vad.speech_end | transcript.final | Final after speech stops |
+|---|---|---|---|---|
+| VAD, silence 400 ms | (clip's own silence) | 5.66 s | 5.89 s | +0.85 s |
+| Manual, speech_end | 6.64 s | — | 6.94 s | +0.30 s after signal |
+| Manual, flush | 6.64 s | — | 6.84 s | +0.20 s after signal |
+
+**Bulbul v3 time to first audio (pace 1.15, min_buffer_size 30, one sentence ~100 chars)**
+
+| Lang | max_chunk_length | First audio | Last chunk | Chunks |
+|---|---|---|---|---|
+| hi | 150 | 0.34 s | 1.15 s | 15 |
+| hi | 50 | 0.36 s | 1.30 s | 17 |
+| en | 150 | 0.34 s | 1.11 s | 14 |
+| en | 50 | 0.35 s | 0.96 s | 12 |
+
+**End-to-end benchmark (bench_ws, cache off), seconds after the speaker stopped**
+
+| Clip | Speech length | Mode | Final | Translated | First voice | Voice ends |
+|---|---|---|---|---|---|---|
+| hi_00 hi→bn | 4.08 | VAD | +0.59 | +2.03 | +2.31 | +7.94 |
+| hi_00 hi→bn | 4.08 | Manual | +0.58 | +1.94 | +2.35 | +7.90 |
+| bn_02 bn→hi | 3.68 | VAD | +0.56 | +2.01 | +2.35 | +5.74 |
+| bn_02 bn→hi | 3.68 | Manual | +0.62 | +1.95 | +2.30 | +5.78 |
+| en_00 en→bn (1st sentence) | 4.24 | VAD | −1.53 | −0.83 | −0.55 | — |
+| en_00 en→bn (1st sentence) | 4.24 | Manual | −1.62 | −0.93 | −0.65 | — |
+| en_00 en→bn (2nd sentence) | 4.24 | VAD | +0.44 | +1.30 | — | +4.31 |
+| en_00 en→bn (2nd sentence) | 4.24 | Manual | +0.40 | +1.01 | — | +5.21 |
+| bn_03 bn→en | 2.56 | VAD | +0.54 | +1.42 | +1.77 | +4.17 |
+| bn_03 bn→en | 2.56 | Manual | +0.62 | +1.47 | +1.89 | +4.31 |
+
+Translate time (final → translated) in these runs: hi_00 1.44 / 1.36, bn_02 1.45 / 1.33, en_00 0.86 / 0.61, bn_03 0.88 / 0.85 s (VAD / manual).
+
+Previous reference run (verb-final cuts, before this round), first voice: hi_00 +2.05, en_00 −0.72, bn_02 +2.13, bn_03 +1.63; voice ends 7.64 / 4.76 / 5.41 / 4.16.
+
+**Phrase cache, "ठीक है" (hi, male voice, 0.35 s of audio):** first call 534 ms to first audio (includes opening the socket), second call 0 ms.
+
+**Browser voice jitter buffer:** 0.05 → 0.02 s.
+
+**Credits:** 86.33 → 90.02 estimated (+3.69).

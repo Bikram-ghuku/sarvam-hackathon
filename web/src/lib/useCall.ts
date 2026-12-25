@@ -94,7 +94,7 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
       ctx.current = audioCtx;
       const calls = new StreamPlayer(audioCtx, 16000, 0.12, 0.6,
         (slot, on) => setTalking((t) => ({ ...t, [slot]: on })));
-      const voices = new StreamPlayer(audioCtx, 24000, 0.05, 30, (slot, on) => {
+      const voices = new StreamPlayer(audioCtx, 24000, 0.02, 30, (slot, on) => {
         setVoiceActive((v) => ({ ...v, [slot]: on }));
         calls.setSlotGain(slot, on && voiceOn.current ? DUCK : 1);
       });
