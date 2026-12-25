@@ -27,6 +27,10 @@ export type Caption = {
 
 type Status = "connecting" | "live" | "ended" | "error";
 
+/** Where my words are for the other person. Both can hold at once: they hear an early piece
+ *  while the next one is still being translated. */
+export type Relay = { translating: boolean; hearing: boolean; at: number; until: number };
+
 const MAX_CAPTIONS = 40;
 const DUCK = 0.15;               // original voice level while its translation is read aloud
 // binary kinds, both directions: [kind][slot?][payload]
@@ -45,6 +49,7 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
   const myLevel = useRef(0);
   const callPlayer = useRef<StreamPlayer>(null);
   const [notice, setNotice] = useState<string>();
+  const [relay, setRelay] = useState<Relay | null>(null);
   const [mock, setMock] = useState(false);
   const [muted, setMuted] = useState(false);
   const [voice, setVoiceState] = useState(opts.voice);
@@ -144,6 +149,9 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
           case "voice_start":
             setCaptions((cs) => cs.map((c) => (c.key === `${m.speaker}:${m.utt}` ? { ...c, voiceMs: m.ms ?? c.voiceMs } : c)));
             break;
+          case "relay":
+            setRelay({ translating: !!m.translating, hearing: !!m.hearing, at: Date.now(), until: Date.now() + (m.ms ?? 0) });
+            break;
           case "notice":
             setNotice(m.text);
             break;
@@ -235,7 +243,7 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
   }, [opts.stream]);
 
   return {
-    status, error, mock, me, peers, captions, talking, voiceActive, speaking, notice, muted, voice, lang, levelOf,
+    status, error, mock, me, peers, captions, talking, voiceActive, speaking, notice, relay, muted, voice, lang, levelOf,
     toggleMute, setVoice, setLang, leave, resumeAudio: () => ctx.current?.resume(), clip, playClip,
   };
 }

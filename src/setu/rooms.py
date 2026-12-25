@@ -173,6 +173,9 @@ class SpeakerPipeline:
         self._t_end: float | None = None          # browser said the speaker paused
         self._ends: dict[int, float] = {}         # utterance -> when its speech ended
         self._first_voice: dict[str, tuple[int, float]] = {}
+        self._heard_until = 0.0     # when the listener finishes hearing my translated voice
+        self._in_flight = 0         # pieces of mine still being translated (revisions not counted)
+        self._voicing = False       # my translated voice is streaming to the listener right now
         self._will_revise: set[int] = set()
         self._pending_entry: dict[int, dict] = {}
         self._finals: dict[int, str] = {}
@@ -375,6 +378,9 @@ class SpeakerPipeline:
         targets = [listener.lang] if listener and listener.lang != self.peer.lang else []
         if jobs is None or set(jobs) != set(targets):
             jobs = {tgt: self._spawn(self._translate(text, tgt)) for tgt in targets if text.strip()}
+        if jobs and not revise:
+            self._in_flight += 1
+            self._relay()
         self._commits.put_nowait((utt, text, jobs, last, revise))
 
     async def _translate(self, text: str, tgt: str) -> tuple[str, list[str]] | None:
@@ -436,6 +442,9 @@ class SpeakerPipeline:
                 done[tgt] = full
                 self._send_translation(utt, tgt, full, self._finals.get(utt, text) if last else None,
                                        last, revise, fixed)
+            if jobs and not revise:
+                self._in_flight = max(0, self._in_flight - 1)
+                self._relay()
             if not last:
                 continue
             if not revise:
@@ -483,6 +492,18 @@ class SpeakerPipeline:
             self._spawn(self._voice_worker(tgt))
         self._voice[tgt].put_nowait((utt, guard.spoken_times(text, tgt)))   # "7:15" -> "सवा सात बजे"
 
+    def _voice_listener(self) -> bool:
+        """Someone in another language hears my translated voice."""
+        return any(p is not self.peer and p.lang != self.peer.lang and p.voice for p in self.room.peers.values())
+
+    def _relay(self):
+        """Tell me where my words are for the other person, so I wait instead of talking over
+        them. Both can be true at once: they hear an early piece while the next is translated."""
+        if self._voice_listener():
+            left = self._heard_until - time.monotonic()
+            self.peer.send({"type": "relay", "translating": self._in_flight > 0,
+                            "hearing": self._voicing, "ms": max(0, int(left * 1000))})
+
     def _voice_timing(self, utt: int):
         """Voice that began before the speaker stopped: now that the end is known, say by how much."""
         t_end = self._ends.get(utt)
@@ -514,11 +535,22 @@ class SpeakerPipeline:
                         self._first_voice[tgt] = (utt, now)
                         t_end = self._ends.get(utt)
                         self._send_voice_start(tgt, utt, int((now - t_end) * 1000) if t_end else None)
+                    sent = False
                     for p in room.peers.values():
                         if p is not self.peer and p.lang == tgt and p.voice:
                             p.send(header + pcm, kind="audio")
+                            sent = True
+                    if sent:   # 24 kHz s16le: the listener plays these back to back
+                        now = time.monotonic()
+                        self._heard_until = max(now, self._heard_until) + len(pcm) / 48000
+                        if not self._voicing:
+                            self._voicing = True
+                            self._relay()
             except Exception as e:
                 log.warning("tts failed: %s", e)
+            if self._voicing and q.empty():     # back-to-back pieces count as one stretch
+                self._voicing = False
+                self._relay()                   # ms: what is still left to play on their side
 
     async def close(self):
         await self._close_stt()

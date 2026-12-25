@@ -44,8 +44,12 @@ async def run(clip, src, tgt):
       except BaseException as e:
         print(f"  !! listener stopped: {type(e).__name__} {e} close={lst.close_code}")
         raise
-    async def drain():
-        async for _ in spk: pass
+    async def drain():                   # A's own cue: where A's words are for B
+        async for m in spk:
+            if not isinstance(m, bytes) and t0:
+                d = json.loads(m)
+                if d["type"] == "relay":
+                    ev.append((time.monotonic() - t0, "relay", f"translating={d['translating']} hearing={d['hearing']} ms={d['ms']}"))
     lt, dt = asyncio.create_task(listen()), asyncio.create_task(drain())
     floor, open_, quiet, pre, paused = 0.004, False, 0, [], False
     t0 = time.monotonic()

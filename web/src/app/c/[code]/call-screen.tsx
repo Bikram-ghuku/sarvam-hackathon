@@ -8,8 +8,9 @@ import { Caption } from "@/components/Caption";
 import { Logo } from "@/components/Logo";
 import { Orb } from "@/components/Orb";
 import { api } from "@/lib/api";
+import { langName, savedLang, t, type Strings } from "@/lib/i18n";
 import { LANG_ORDER, LANGS, type Lang } from "@/lib/langs";
-import { useCall, type Caption as CaptionT, type Peer, type TestClip } from "@/lib/useCall";
+import { useCall, type Caption as CaptionT, type Peer, type Relay, type TestClip } from "@/lib/useCall";
 
 type Join = { name: string; lang: Lang; voice: boolean; gender?: Gender };
 type Gender = "m" | "f";
@@ -46,7 +47,7 @@ function useStreamLevel(stream: MediaStream | null) {
 export function CallScreen() {
   const { code } = useParams<{ code: string }>();
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [mediaError, setMediaError] = useState<string>();
+  const [mediaError, setMediaError] = useState<"micInsecure" | "micDenied">();
   const [joined, setJoined] = useState<Join | null>(null);
   const [roomError, setRoomError] = useState<string>();
 
@@ -63,9 +64,7 @@ export function CallScreen() {
     devices
       .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       .then((m) => { s = m; setStream(m); })
-      .catch((e: Error) => setMediaError(e.message === "insecure"
-        ? "This browser can't open the microphone on this address. Open Setu over https."
-        : "Setu needs your microphone. Allow it in the browser bar, then reload."));
+      .catch((e: Error) => setMediaError(e.message === "insecure" ? "micInsecure" : "micDenied"));
     return () => s?.getTracks().forEach((t) => t.stop());
   }, []);
 
@@ -76,13 +75,14 @@ export function CallScreen() {
   return <Room code={code} stream={stream} join={joined} />;
 }
 
-function Gone({ message }: { message: string }) {
+function Gone({ message, ui }: { message: string; ui?: Lang }) {
+  const s = t(ui ?? savedLang());
   return (
     <main className="grid flex-1 place-items-center px-6">
       <div className="max-w-sm text-center">
         <p className="text-[22px]">{message}</p>
         <Link href="/" className="mt-6 inline-flex h-11 items-center rounded-[10px] bg-chalk px-5 text-[15px] font-medium text-night">
-          Start a new call
+          {s.newCall}
         </Link>
       </div>
     </main>
@@ -92,7 +92,7 @@ function Gone({ message }: { message: string }) {
 // --- Lobby -------------------------------------------------------------------
 
 function Lobby({ code, stream, mediaError, onJoin }: {
-  code: string; stream: MediaStream | null; mediaError?: string; onJoin: (j: Join) => void;
+  code: string; stream: MediaStream | null; mediaError?: "micInsecure" | "micDenied"; onJoin: (j: Join) => void;
 }) {
   const [saved] = useState<Partial<Join>>(() => JSON.parse(localStorage.getItem("setu:me") ?? "{}"));
   const [name, setName] = useState(saved.name ?? "");
@@ -101,6 +101,7 @@ function Lobby({ code, stream, mediaError, onJoin }: {
   const [gender, setGender] = useState<Gender | undefined>(saved.gender);
   const level = useStreamLevel(stream);
   const small = useSmall();
+  const s = t(lang);       // the lobby turns into the language you pick
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -112,28 +113,28 @@ function Lobby({ code, stream, mediaError, onJoin }: {
   return (
     <>
       <TopBar code={code} />
-      <main className="mx-auto grid w-full max-w-[1040px] flex-1 items-center gap-8 px-6 py-8 md:grid-cols-[minmax(0,1fr)_380px] md:gap-12">
+      <main lang={lang} className="mx-auto grid w-full max-w-[1040px] flex-1 items-center gap-8 px-6 py-8 md:grid-cols-[minmax(0,1fr)_380px] md:gap-12">
         <div className="rise flex flex-col items-center gap-4">
           <Orb lang={lang} level={level} size={small ? 200 : 320} muted={!stream} />
           <p className="text-center text-[15px] text-chalk-2">
-            {mediaError ?? "Say something. The light follows your voice"}
+            {mediaError ? s[mediaError] : s.orbHint}
           </p>
         </div>
 
         <form onSubmit={submit} className="rise flex flex-col gap-6 [animation-delay:60ms]">
           <div>
-            <h1 className="text-[28px] font-medium leading-tight">Join the call</h1>
-            <p className="mt-2 text-[16px] text-chalk-2">Pick the language you speak. You&apos;ll read everyone in it.</p>
+            <h1 className="text-[28px] font-medium leading-tight">{s.joinTitle}</h1>
+            <p className="mt-2 text-[16px] text-chalk-2">{s.joinSub}</p>
           </div>
 
           <label className="flex flex-col gap-2">
-            <span className="text-[14px] text-chalk-2">Your name</span>
+            <span className="text-[14px] text-chalk-2">{s.yourName}</span>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Dida, Arjun, Meera"
               className="h-12 rounded-[10px] border hairline bg-night-3 px-4 text-[17px] text-chalk outline-none placeholder:text-chalk-3 focus:border-ember/60" />
           </label>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[14px] text-chalk-2">I speak</legend>
+            <legend className="mb-2 text-[14px] text-chalk-2">{s.iSpeak}</legend>
             <div className="grid grid-cols-3 gap-2">
               {LANG_ORDER.map((l) => (
                 <label key={l}
@@ -147,9 +148,9 @@ function Lobby({ code, stream, mediaError, onJoin }: {
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[14px] text-chalk-2">Translate me as</legend>
+            <legend className="mb-2 text-[14px] text-chalk-2">{s.translateAs}</legend>
             <div className="grid grid-cols-2 gap-2">
-              {([["f", "A woman", "मैं आऊँगी · আমি আসব"], ["m", "A man", "मैं आऊँगा · আমি আসব"]] as const).map(([g, label, eg]) => (
+              {([["f", s.woman, "मैं आऊँगी"], ["m", s.man, "मैं आऊँगा"]] as const).map(([g, label, eg]) => (
                 <label key={g}
                   className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border px-3 py-3 transition-colors duration-150 ${gender === g ? "border-ember/70 bg-night-3" : "hairline bg-night-2 hover:bg-night-3"}`}>
                   <input type="radio" name="gender" value={g} checked={gender === g} onChange={() => setGender(g)} className="sr-only" />
@@ -158,20 +159,20 @@ function Lobby({ code, stream, mediaError, onJoin }: {
                 </label>
               ))}
             </div>
-            <span className="text-[13px] text-chalk-3">Hindi verbs change with who is speaking, and your translated voice matches</span>
+            <span className="text-[13px] text-chalk-3">{s.genderHint}</span>
           </fieldset>
 
           <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border hairline bg-night-2 px-4 py-3">
             <span>
-              <span className="block text-[16px]">Read lines aloud to me</span>
-              <span className="block text-[13px] text-chalk-3">Others are spoken in {LANGS[lang].name}</span>
+              <span className="block text-[16px]">{s.readAloud}</span>
+              <span className="block text-[13px] text-chalk-3">{s.spokenIn(langName(lang, lang))}</span>
             </span>
-            <Switch on={voice} onChange={setVoice} label="Read lines aloud" />
+            <Switch on={voice} onChange={setVoice} label={s.readAloud} />
           </label>
 
           <button disabled={!stream}
             className="h-12 rounded-[10px] bg-chalk text-[16px] font-medium text-night shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.98] disabled:opacity-50">
-            Join call
+            {s.joinBtn}
           </button>
         </form>
       </main>
@@ -196,43 +197,44 @@ function Room({ code, stream, join }: { code: string; stream: MediaStream | null
     return xs.length ? xs[Math.floor(xs.length / 2)] : undefined;
   }, [captions]);
 
-  if (call.status === "error") return <Gone message={call.error ?? "Something went wrong"} />;
-  if (call.status === "ended") return <Ended />;
-
   const lang = call.lang;
+  const s = t(lang);
+  if (call.status === "error") return <Gone message={call.error ?? "Something went wrong"} ui={lang} />;
+  if (call.status === "ended") return <Ended s={s} />;
+
   return (
-    <div className="flex h-dvh flex-col" onClick={call.resumeAudio}>
+    <div lang={lang} className="flex h-dvh flex-col" onClick={call.resumeAudio}>
       {call.mock && (
         <div role="status" className="shrink-0 bg-ember px-4 py-2 text-center text-[14px] font-medium text-night">
-          Demo mode: captions are canned sample sentences, not what anyone says
+          {s.mock}
         </div>
       )}
       <TopBar code={code} right={
         voiceMedian !== undefined && (
           <span className="font-mono text-[12px] tabular-nums text-chalk-3" title="Median time from the end of a sentence to its translated voice, last 10 lines">
-            voice {(voiceMedian / 1000).toFixed(1)} s
+            {s.voice} {(voiceMedian / 1000).toFixed(1)} s
           </span>
         )
       } />
 
       <main className="grid min-h-0 flex-1 gap-3 px-3 pb-3 md:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative min-h-0 rounded-2xl bg-night-1 max-md:h-[38dvh]">
-          <Stage call={call} code={code} reader={lang} />
+          <Stage call={call} code={code} reader={lang} s={s} />
         </section>
 
         <aside className="flex min-h-0 flex-col rounded-2xl bg-night-1 max-md:flex-1">
           <div className="flex h-11 shrink-0 items-center justify-between border-b hairline px-4 text-[13px] text-chalk-3">
-            <span>Reading in <span lang={lang} className="text-chalk-2">{LANGS[lang].native}</span></span>
+            <span>{s.readingIn(langName(lang, lang))}</span>
             {call.notice && <span className="truncate pl-4 text-ember">{call.notice}</span>}
           </div>
           <div ref={feed} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
             {captions.length === 0 ? (
               <p className="m-auto max-w-[16rem] text-center text-[15px] leading-relaxed text-chalk-3">
-                When someone speaks, their words appear here in {LANGS[lang].name}
+                {s.emptyFeed(langName(lang, lang))}
               </p>
             ) : captions.map((c) => (
-              <Caption key={c.key} reader={lang} c={{
-                name: names[c.speaker] ?? "Left the call", isMe: c.speaker === me?.id, src: c.src,
+              <Caption key={c.key} reader={lang} ui={lang} c={{
+                name: names[c.speaker] ?? s.leftCall, isMe: c.speaker === me?.id, src: c.src,
                 original: c.original, text: c.text, lang: c.lang, stage: c.stage, ms: c.ms, voiceMs: c.voiceMs,
                 complete: c.complete, fixed: c.fixed,
               }} />
@@ -241,7 +243,7 @@ function Room({ code, stream, join }: { code: string; stream: MediaStream | null
         </aside>
       </main>
 
-      <Controls call={call} />
+      <Controls call={call} s={s} />
     </div>
   );
 }
@@ -256,8 +258,9 @@ function translating(captions: CaptionT[], speaker: string, reader: Lang) {
   return false;
 }
 
-function Stage({ call, code, reader }: { call: ReturnType<typeof useCall>; code: string; reader: Lang }) {
+function Stage({ call, code, reader, s }: { call: ReturnType<typeof useCall>; code: string; reader: Lang; s: Strings }) {
   const { me, peers, captions } = call;
+  const relayed = useRelay(call.relay);
   const small = useSmall();
   const myLevel = useCallback(() => call.levelOf("me"), [call]);
 
@@ -265,8 +268,8 @@ function Stage({ call, code, reader }: { call: ReturnType<typeof useCall>; code:
     return (
       <div className="flex h-full flex-col items-center justify-center gap-6 p-4">
         <Person name="You" lang={me?.lang ?? reader} level={myLevel} size={small ? 130 : 260}
-          status={call.muted ? "Muted" : call.speaking ? "Speaking" : "Waiting for your family"} muted={call.muted} />
-        <Invite code={code} />
+          status={call.muted ? s.muted : call.speaking ? s.speaking : s.waitingFamily} muted={call.muted} />
+        <Invite code={code} s={s} />
       </div>
     );
   }
@@ -274,20 +277,47 @@ function Stage({ call, code, reader }: { call: ReturnType<typeof useCall>; code:
   return (
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 items-center justify-center">
-        <PeerOrb key={other.id} peer={other} size={small ? 160 : 300} call={call}
+        <PeerOrb key={other.id} peer={other} size={small ? 160 : 300} call={call} s={s}
           thinking={translating(captions, other.id, reader)} />
       </div>
       <div className="flex justify-center pb-3 md:pb-6">
-        <div className="flex items-center gap-3 rounded-full bg-night-2 py-1 pl-1 pr-4">
+        {/* Setu keeps listening while it translates, so this only says where your words are;
+            it never asks you to stop. It shows while you talk too. */}
+        <div className={`flex max-w-full items-center gap-3 rounded-[26px] py-1 pl-1 pr-4 transition-colors duration-200 ${relayed ? "bg-night-3 ring-1 ring-ember/50" : "bg-night-2"}`}>
           <Orb lang={me?.lang ?? reader} level={myLevel} size={44} muted={call.muted} />
-          <span className="text-[14px] text-chalk-2">{call.muted ? "You are muted" : call.speaking ? "You are speaking" : "You"}</span>
+          <span role="status" className="min-w-0 text-[14px] text-chalk-2">
+            {call.muted ? s.youMuted : call.speaking ? s.youSpeaking : s.you}
+            {relayed && (
+              <span className="text-chalk">
+                {" · "}
+                {relayed.hearing && relayed.translating ? s.relayBoth(other.name)
+                  : relayed.hearing ? s.relayHearing(other.name) : s.relayTranslating(other.name)}
+              </span>
+            )}
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function PeerOrb({ peer, size, call, thinking }: { peer: Peer; size: number; call: ReturnType<typeof useCall>; thinking: boolean }) {
+/** The speaker's own cue, from the server: my last sentence is being translated, or the other
+ *  person is still hearing it. Wait for it to clear before going on, so nobody talks over it. */
+function useRelay(relay: Relay | null): { translating: boolean; hearing: boolean } | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!relay) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [relay]);
+  if (!relay) return null;
+  // a lost update must not stick: a flag only holds for a while after the server last said so
+  const translating = relay.translating && now - relay.at < 8000;
+  const hearing = (relay.hearing && now - relay.at < 20000) || now < relay.until;
+  return translating || hearing ? { translating, hearing } : null;
+}
+
+function PeerOrb({ peer, size, call, thinking, s }: { peer: Peer; size: number; call: ReturnType<typeof useCall>; thinking: boolean; s: Strings }) {
   // People in another language reach me only as translated voice, so while they are still
   // talking the orb pulses from their live captions instead of their audio.
   const talking = !!call.talking[peer.slot];
@@ -297,7 +327,7 @@ function PeerOrb({ peer, size, call, thinking }: { peer: Peer; size: number; cal
     const t = performance.now() / 1000;
     return Math.max(heard, 0.05 + 0.06 * Math.abs(Math.sin(t * 7)) * Math.abs(Math.sin(t * 1.7)));
   }, [call, peer.slot, talking]);
-  const status = thinking ? "Translating" : call.voiceActive[peer.slot] ? "Reading aloud" : call.talking[peer.slot] ? "Speaking" : "Listening";
+  const status = thinking ? s.translating : call.voiceActive[peer.slot] ? s.readingAloud : call.talking[peer.slot] ? s.speaking : s.listening;
   return <Person name={peer.name} lang={peer.lang} level={level} size={size} status={status} thinking={thinking} />;
 }
 
@@ -317,25 +347,25 @@ function Person({ name, lang, level, size, status, thinking, muted }: {
   );
 }
 
-function Invite({ code }: { code: string }) {
+function Invite({ code, s }: { code: string; s: Strings }) {
   const [copied, setCopied] = useState(false);
   const link = typeof window !== "undefined" ? `${window.location.origin}/c/${code}` : "";
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-night-1 px-5 py-4">
       <div>
-        <p className="text-[17px]">Waiting for your family</p>
-        <p className="mt-1 text-[14px] text-chalk-3">Send them this link. They pick their own language when they join.</p>
+        <p className="text-[17px]">{s.waitingFamily}</p>
+        <p className="mt-1 text-[14px] text-chalk-3">{s.inviteSub}</p>
       </div>
       <button onClick={() => { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); }}
         className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-chalk px-4 text-[15px] font-medium text-night transition-colors duration-150 hover:bg-white">
         {copied ? <Check className="size-[18px]" strokeWidth={1.5} /> : <Copy className="size-[18px]" strokeWidth={1.5} />}
-        {copied ? "Copied" : "Copy link"}
+        {copied ? s.copied : s.copyLink}
       </button>
     </div>
   );
 }
 
-function Controls({ call }: { call: ReturnType<typeof useCall> }) {
+function Controls({ call, s }: { call: ReturnType<typeof useCall>; s: Strings }) {
   const btn = "inline-flex h-12 items-center gap-2 rounded-[10px] px-4 text-[15px] transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-ember";
   const off = "bg-night-3 text-chalk hover:bg-[#2e2b27]";
   const on = "bg-chalk text-night hover:bg-white";
@@ -344,30 +374,30 @@ function Controls({ call }: { call: ReturnType<typeof useCall> }) {
     <footer className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t hairline px-3 py-3">
       <button onClick={call.toggleMute} className={`${btn} ${call.muted ? on : off}`} aria-pressed={call.muted}>
         {call.muted ? <MicOff {...icon} /> : <Mic {...icon} />}
-        <span className="max-sm:sr-only">{call.muted ? "Unmute" : "Mute"}</span>
+        <span className="max-sm:sr-only">{call.muted ? s.unmute : s.mute}</span>
       </button>
       <button onClick={() => call.setVoice(!call.voice)} className={`${btn} ${off}`} aria-pressed={call.voice}>
         {call.voice ? <Volume2 {...icon} /> : <VolumeX {...icon} />}
-        <span>{call.voice ? "Reading aloud" : "Read aloud"}</span>
+        <span>{call.voice ? s.voiceOn : s.voiceOff}</span>
       </button>
       <label className={`${btn} ${off} cursor-pointer pr-2`}>
-        <span className="sr-only">Language</span>
+        <span className="sr-only">{s.language}</span>
         <select value={call.lang} onChange={(e) => call.setLang(e.target.value as Lang)}
           className="cursor-pointer bg-transparent text-[15px] outline-none">
-          {LANG_ORDER.map((l) => <option key={l} value={l} className="bg-night-2">{LANGS[l].native} · {LANGS[l].name}</option>)}
+          {LANG_ORDER.map((l) => <option key={l} value={l} className="bg-night-2">{l === "en" ? "English" : `${LANGS[l].native} · ${LANGS[l].name}`}</option>)}
         </select>
       </label>
-      <TestClips call={call} btn={`${btn} ${off}`} />
+      <TestClips call={call} btn={`${btn} ${off}`} s={s} />
       <button onClick={call.leave} className={`${btn} bg-bad text-white hover:bg-[#c81f1f]`}>
         <PhoneOff {...icon} />
-        <span>Leave</span>
+        <span>{s.leave}</span>
       </button>
     </footer>
   );
 }
 
 /** Recorded sentences you can play into the call instead of speaking, to test it. */
-function TestClips({ call, btn }: { call: ReturnType<typeof useCall>; btn: string }) {
+function TestClips({ call, btn, s }: { call: ReturnType<typeof useCall>; btn: string; s: Strings }) {
   const [open, setOpen] = useState(false);
   const [clips, setClips] = useState<TestClip[]>([]);
   const box = useRef<HTMLDivElement>(null);
@@ -393,13 +423,13 @@ function TestClips({ call, btn }: { call: ReturnType<typeof useCall>; btn: strin
       <button onClick={() => (call.clip ? call.playClip(playing ?? clips[0]) : setOpen((v) => !v))}
         className={btn} aria-expanded={open} aria-haspopup="dialog">
         {call.clip ? <Square className="size-[16px]" strokeWidth={1.5} /> : <AudioLines className="size-[18px]" strokeWidth={1.5} />}
-        <span>{call.clip ? "Stop clip" : "Test clip"}</span>
+        <span>{call.clip ? s.stopClip : s.testClip}</span>
       </button>
       {open && (
         <div role="dialog" aria-label="Test clips"
           className="absolute bottom-[calc(100%+8px)] left-1/2 z-50 max-h-[min(60vh,520px)] w-[min(92vw,440px)] -translate-x-1/2 overflow-y-auto rounded-[14px] border border-white/[0.08] bg-night-2 p-2 shadow-[0_12px_32px_rgb(0_0_0/0.4)]">
           <p className="px-2 pb-2 pt-1 text-[13px] text-chalk-3">
-            Plays into the call as if you said it. A clip in another language switches your language to match.
+            {s.clipsHint}
           </p>
           <ul className="flex flex-col">
             {ordered.map((c) => (
@@ -419,15 +449,15 @@ function TestClips({ call, btn }: { call: ReturnType<typeof useCall>; btn: strin
   );
 }
 
-function Ended() {
+function Ended({ s }: { s: Strings }) {
   return (
     <main className="grid flex-1 place-items-center px-6">
       <div className="max-w-sm text-center">
-        <p className="text-[24px]">Call ended</p>
-        <p className="mt-2 text-[15px] text-chalk-2">The conversation is saved in past calls once everyone has left.</p>
+        <p className="text-[24px]">{s.ended}</p>
+        <p className="mt-2 text-[15px] text-chalk-2">{s.endedSub}</p>
         <div className="mt-6 flex justify-center gap-2">
-          <Link href="/home#calls" className="inline-flex h-11 items-center rounded-[10px] bg-chalk px-5 text-[15px] font-medium text-night">See this call</Link>
-          <Link href="/" className="inline-flex h-11 items-center rounded-[10px] bg-night-3 px-5 text-[15px]">Home</Link>
+          <Link href="/home#calls" className="inline-flex h-11 items-center rounded-[10px] bg-chalk px-5 text-[15px] font-medium text-night">{s.seeCall}</Link>
+          <Link href="/" className="inline-flex h-11 items-center rounded-[10px] bg-night-3 px-5 text-[15px]">{s.home}</Link>
         </div>
       </div>
     </main>

@@ -1,3 +1,4 @@
+import { langName, t } from "@/lib/i18n";
 import { LANGS, type Lang } from "@/lib/langs";
 
 export type CaptionView = {
@@ -24,7 +25,8 @@ const FIXED: Record<string, string> = {
 
 /** One spoken line. The reader's language is large; the original sits under it,
  *  joined by the bridge line with the direction and how long translation took. */
-export function Caption({ c, reader, dark = true, glass = false }: { c: CaptionView; reader: Lang; dark?: boolean; glass?: boolean }) {
+export function Caption({ c, reader, ui = "en", dark = true, glass = false }: { c: CaptionView; reader: Lang; ui?: Lang; dark?: boolean; glass?: boolean }) {
+  const s = t(ui);
   const translated = c.stage === "translated" && c.text && c.lang;
   const main = translated ? c.text! : c.original;
   const mainLang = translated ? c.lang! : c.src;
@@ -36,9 +38,9 @@ export function Caption({ c, reader, dark = true, glass = false }: { c: CaptionV
   return (
     <article className={`rise rounded-xl border hairline px-4 py-3 ${glass ? "bg-[rgb(24_22_20/0.52)] shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] backdrop-blur-xl" : dark ? "bg-night-2" : "bg-card"}`}>
       <header className={`flex items-baseline gap-2 text-[13px] ${t3}`}>
-        <span className={`font-medium ${t2}`}>{c.isMe ? "You" : c.name}</span>
-        <span className="font-mono text-[12px]">{LANGS[c.src].name}</span>
-        {(c.stage === "partial" || (translated && c.complete === false)) && <span className="ml-auto text-[12px]">Speaking</span>}
+        <span className={`font-medium ${t2}`}>{c.isMe ? s.you : c.name}</span>
+        <span className="text-[12px]">{langName(ui, c.src)}</span>
+        {(c.stage === "partial" || (translated && c.complete === false)) && <span className="ml-auto text-[12px]">{s.speaking}</span>}
       </header>
       <p lang={mainLang} className={`mt-1 text-[22px] leading-[1.4] ${c.stage === "partial" ? t2 : t1}`}>
         {main}
@@ -63,7 +65,7 @@ export function Caption({ c, reader, dark = true, glass = false }: { c: CaptionV
           </div>
         </div>
       )}
-      {waiting && <p className={`mt-2 font-mono text-[12px] ${t3}`}>Translating</p>}
+      {waiting && <p className={`mt-2 text-[12px] ${t3}`}>{s.translating}</p>}
     </article>
   );
 }

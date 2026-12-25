@@ -26,7 +26,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocke
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from setu import diary, sarvam, store
+from setu import diary, laal, sarvam, store
 from setu.audio import FRAME_BYTES
 from setu.engines import MOCK, make_engine
 from setu.rooms import LANGS, MAX_PEERS, Hub, Peer
@@ -41,7 +41,8 @@ hub = Hub(make_engine())
 
 @app.get("/health")
 def health():
-    return {"ok": True, "mock": MOCK, **hub.stats(), "credits_spent_est": round(sarvam.spent_total(), 2)}
+    return {"ok": True, "mock": MOCK, "cut_model": laal.get() is not None, **hub.stats(),
+            "credits_spent_est": round(sarvam.spent_total(), 2)}
 
 
 # --- accounts ----------------------------------------------------------------

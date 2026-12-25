@@ -8,6 +8,7 @@ Trained on alignment labels: spike/laal/align.py, train.py; scores in log.md.
 """
 from __future__ import annotations
 
+import logging
 import os
 import zlib
 from pathlib import Path
@@ -20,7 +21,10 @@ LANG_ID = {"hi": 0, "bn": 1, "en": 2}
 BUCKETS = 1 << 17
 NGRAMS = (2, 3, 4)
 MAXG = 24
-DEFAULT = Path(__file__).resolve().parents[2] / "runs" / "laal" / "laal.npz"
+# Shipped in the repo (models/laal.npz). A fresh export in runs/laal/ wins while experimenting.
+_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT = next((p for p in (_ROOT / "runs" / "laal" / "laal.npz", _ROOT / "models" / "laal.npz") if p.exists()),
+               _ROOT / "models" / "laal.npz")
 
 
 def _grams(word: str) -> list[int]:
@@ -117,6 +121,20 @@ def get() -> Readiness | None:
     global _model
     if os.environ.get("SETU_LAAL", "1") == "0":
         return None
-    if _model is None and DEFAULT.exists():
+    if _model is None:
+        if not DEFAULT.exists():
+            if not _warned:
+                _warned_once()
+            return None
         _model = Readiness()
     return _model
+
+
+_warned = False
+
+
+def _warned_once():
+    global _warned
+    _warned = True
+    logging.getLogger(__name__).warning(
+        "cut model weights not found at %s: early translation falls back to the hand rules", DEFAULT)

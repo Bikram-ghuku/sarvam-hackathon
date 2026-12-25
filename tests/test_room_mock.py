@@ -49,7 +49,15 @@ async def run(port):
                         if m["stage"] == "final": got["final_at"] = time.monotonic()
                 elif m["type"] == "voice_start":
                     got["voice_start"] = m
+        relays = []
+        async def listen_speaker():          # Arjun: where his words are for Dida
+            async for raw in arjun:
+                if not isinstance(raw, bytes):
+                    m = json.loads(raw)
+                    if m["type"] == "relay":
+                        relays.append(m)
         t = asyncio.create_task(listen()); t2 = asyncio.create_task(listen_hi())
+        t3 = asyncio.create_task(listen_speaker())
         frame = b"\x01" + (b"\x10\x00" * 1920)
         for i in range(40):                      # 3.2 s of "speech" at real time
             await arjun.send(frame)
@@ -58,7 +66,7 @@ async def run(port):
         await arjun.send(json.dumps({"type": "speech_end"}))
         await ravi.send(json.dumps({"type": "speech_end"}))
         await asyncio.sleep(3)
-        t.cancel(); t2.cancel()
+        t.cancel(); t2.cancel(); t3.cancel()
     print(json.dumps({k: v for k, v in got.items()}, ensure_ascii=False, indent=1))
     assert got["partial"] > 3 and got["final"] == 1, got
     assert got["translated"] and got["translated"]["lang"] == "bn", got
@@ -69,6 +77,10 @@ async def run(port):
     assert got["call_audio"] == 0, got           # Bengali listener: translated voice only
     assert raw_hi >= 35 and translated_hi == 0, (raw_hi, translated_hi)   # same language: plain call
     assert refused, "a third person got into a one-to-one call"
+    # the speaker is told his words are being translated, and that Dida hears them, while he goes on
+    assert any(r["translating"] for r in relays), relays
+    assert any(r["hearing"] for r in relays), relays
+    assert not relays[-1]["translating"] and not relays[-1]["hearing"], relays[-1]   # all done
     print("same-language call: raw frames", raw_hi, "translations", translated_hi, "| third person refused")
     print("health:", httpx.get(f"{base}/health").json())
 

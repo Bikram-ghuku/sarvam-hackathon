@@ -866,3 +866,31 @@ Previous reference run (verb-final cuts, before this round), first voice: hi_00 
 **Browser voice jitter buffer:** 0.05 → 0.02 s.
 
 **Credits:** 86.33 → 90.02 estimated (+3.69).
+
+## 2026-12-25 — No public deployment
+Hackathon rules give a 100% penalty for public deployment. Dropped the deploy idea. Judges see it through a demo video and a one-command local run instead.
+
+## 2026-12-25 — Judge-score push: interface languages, speaker cue, one-command run, README, demo script
+
+Self-review as a judge scored Setu 65/100 (demo 7/10, innovation 19/30, usability 17/30, real-life 22/30). Public deployment is ruled out (100% penalty). Built:
+
+**Speaker cue (the USP made visible).** Setu translates while it keeps listening, so the speaker never waits. The server now tells the speaker where their words are: `relay {translating, hearing, ms}`.
+- `translating`: pieces still being translated (counted in `_enqueue`, done in the commit worker; revisions not counted).
+- `hearing`: translated voice streaming to the listener; `ms` = audio left on their side (bytes / 48000).
+- Both can hold at once. The pill reads e.g. "You are speaking · Dida is hearing you, translating the rest" and never asks the speaker to pause (first draft said "wait a moment"; wrong for a simultaneous system, removed).
+- First version flickered: "hearing" dropped to 0 between audio chunks. Fixed with an explicit voicing flag.
+- Live check, en_00 (real Sarvam, 1 clip): sentence 1 translated at −1.65 s while the speaker was still talking; at +0.42 s sentence 2 was translating while the listener still had 1.04 s of sentence 1's voice left.
+- Mock test asserts translating and hearing both occur and both clear at the end.
+
+**Interface in Hindi and Bengali.** `web/src/lib/i18n.ts`. The lobby switches language as you pick it; the call screen, captions, controls and end screen follow your call language. Browser check (Playwright, mock): Hindi lobby, Bengali call, English phone layout; no errors.
+
+**Cut model shipped in the repo.** `runs/` is gitignored, so a clone had no GRU and silently fell back to the hand rules. Weights copied to `models/laal.npz` (30 MB, tracked); a missing file now logs a warning; `/health` reports `cut_model`. Verified from a copy without `runs/`. Speed: 0.99 ms median, 1.95 ms p95 per partial on CPU (570 calls).
+
+**One-command run.** `./run.sh` (demo mode, free) and `./run.sh --real`. Checks tools and busy ports, installs, starts both, fails loudly if either dies, stops its whole process group on exit. Tested from a clean copy with a fresh npm install: pages 200, health ok, two-person browser call works. Bugs found while testing: it reported "running" when the web app had failed; `uv run` left uvicorn behind on exit. Both fixed.
+
+**README** rewritten to lead with simultaneous translation: diagram, the cut-model table, the end-to-end latency table, Sarvam products used. **docs/DEMO.md**: 2:30 video script and a consent guide for recording a real grandparent call (only the user can record these).
+
+Credits this step: ~0.35 (one en_00 benchmark run).
+
+## 2026-12-25 — README restructured
+README rewritten in the user-supplied template style (centered header, collapsible contents, highlights, getting started with configuration and service tables, features, usage with real clip outputs and screenshots, how it works, Sarvam APIs, project structure, testing with all measured results, troubleshooting, references). New images in docs/images (logo.svg from the app's bridge mark, landing, Hindi join screen, Bengali call screen with the speaker cue). Every example is a logged real output; mermaid diagrams render.
