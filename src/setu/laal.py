@@ -17,7 +17,6 @@ import numpy as np
 
 from setu import policy
 
-LANG_ID = {"hi": 0, "bn": 1, "en": 2}
 BUCKETS = 1 << 17
 NGRAMS = (2, 3, 4)
 MAXG = 24
@@ -27,10 +26,10 @@ DEFAULT = next((p for p in (_ROOT / "runs" / "laal" / "laal.npz", _ROOT / "model
                _ROOT / "models" / "laal.npz")
 
 
-def _grams(word: str) -> list[int]:
+def _grams(word: str, buckets: int = BUCKETS) -> list[int]:
     w = f"<{policy.norm(word)}>"
     g = [w] + [w[i:i + n] for n in NGRAMS for i in range(len(w) - n + 1)]
-    return [1 + zlib.crc32(x.encode()) % (BUCKETS - 1) for x in g[:MAXG]]
+    return [1 + zlib.crc32(x.encode()) % (buckets - 1) for x in g[:MAXG]]
 
 
 def _feats(words: list[str], i: int, lang: str, ahead: int) -> list[float]:
@@ -42,8 +41,8 @@ def _feats(words: list[str], i: int, lang: str, ahead: int) -> list[float]:
         float(policy._is_number(prev)),
         float(bool(nxt) and policy._is_number(nxt)),
         float(policy._verb_end(prev, lang)),
-        float(nn_ in policy._CONJ[lang]),
-        float(np_ in {policy.norm(x) for x in policy._NO_END[lang]}),
+        float(nn_ in policy._CONJ.get(lang, ())),
+        float(np_ in policy._NO_END_N.get(lang, ())),
         float(policy._bad_end(words, i, lang)) if nxt else float(policy._is_number(prev)),
         min(len(np_), 12) / 12,
         min(i, 24) / 24,
@@ -64,6 +63,11 @@ class Readiness:
         self.crf = "trans" in w
         self.trans, self.start = (w["trans"], w["start"]) if self.crf else (None, None)
         self.ahead = int(w["ahead"]) if "ahead" in w else 1
+        # Files from before 11 languages hold hi, bn, en and every direction among them.
+        langs = [str(x) for x in w["langs"]] if "langs" in w else ["hi", "bn", "en"]
+        self.lang_id = {l: k for k, l in enumerate(langs)}
+        self.pairs = ({tuple(str(x).split(">")) for x in w["pairs"]} if "pairs" in w
+                      else {(a, b) for a in langs for b in langs if a != b})
         # 0.6 live (replay on 12 real clips, 2026-12-25): 0.5 -> 71.3 chrF at -1.20 s,
         # 0.6 -> 78.4 at -1.03 s, 0.7 -> 79.0 at -0.77 s. SETU_LAAL_TH overrides.
         self.threshold = float(os.environ.get("SETU_LAAL_TH") or 0.6)
@@ -72,18 +76,22 @@ class Readiness:
     def _word(self, word: str) -> np.ndarray:
         v = self._cache.get(word)
         if v is None:
-            g = [x for x in _grams(word) if x]
-            v = self.emb[g].mean(0)
+            g = [x for x in _grams(word, self.emb.shape[0]) if x]
+            v = self.emb[g].astype(np.float32).mean(0)     # stored as float16 in newer files
             if len(self._cache) < 50000:
                 self._cache[word] = v
         return v
+
+    def covers(self, src: str, tgt: str) -> bool:
+        """Was this direction validated well enough to cut early?"""
+        return (src, tgt) in self.pairs
 
     def __call__(self, words: list[str], src: str, tgt: str) -> list[float]:
         """Readiness for cutting after word i, for i = 1..len(words) - ahead."""
         A = self.ahead
         if len(words) <= A:
             return []
-        lang = np.concatenate([self.lang[LANG_ID[src]], self.lang[LANG_ID[tgt]]])
+        lang = np.concatenate([self.lang[self.lang_id[src]], self.lang[self.lang_id[tgt]]])
         H = self.w_hh.shape[1]
         h = np.zeros(H, np.float32)
         alpha = None

@@ -45,7 +45,9 @@
 
 Dida speaks Bengali. Her grandson in Pune speaks English. They call less because they can't really
 talk. With Setu they share one call: she hears and reads him in Bengali, he hears and reads her in
-English. Built on Sarvam AI for the Sarvam Year-End Hackathon, *Call Family More* track.
+English. Setu works in 11 Indian languages: Hindi, Bengali, English, Tamil, Telugu, Marathi,
+Gujarati, Kannada, Malayalam, Punjabi and Odia. Built on Sarvam AI for the Sarvam Year-End
+Hackathon, *Call Family More* track.
 
 > **The core idea.** Setu does not wait for you to finish. A small model we trained predicts where a
 > sentence can safely be cut, and that piece is translated and spoken while Setu keeps listening for
@@ -58,6 +60,7 @@ English. Built on Sarvam AI for the Sarvam Year-End Hackathon, *Call Family More
 | **Translated while you talk** | A GRU cut model starts translating mid-sentence; listening, translating and speaking overlap |
 | **Right for Hindi and Bengali** | The verb comes last, so pieces are only cut after a verb; measured quality 88.8 chrF against whole sentences |
 | **Numbers the way elders say them** | ₹2,00,000 not ₹200,000, 7:15 spoken as *सवा सात बजे* / *সোয়া সাতটায়*, and "no wait, Tuesday" keeps Tuesday |
+| **11 Indian languages** | Any pair of Hindi, Bengali, English, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia |
 | **Their language, end to end** | The join and call screens switch to Hindi or Bengali; the translated voice matches the speaker's gender |
 | **No GPU** | The cut model is numpy on the CPU (about 1 ms per decision); everything else is a Sarvam API call |
 | **Calling more** | A calendar of who to call and when, who is due a call, and a short summary after each call |
@@ -161,7 +164,7 @@ On each device, first open https://10.124.0.108:8000/health and accept the certi
 
 | Feature | What it does |
 |---|---|
-| **Simultaneous translation** | Pieces are cut by the GRU model, translated in parallel and spoken in order while the speaker goes on |
+| **Simultaneous translation** | Pieces are cut by the GRU model, translated in parallel and spoken in order while the speaker goes on (Hindi, Bengali and English; the other 8 languages are translated a sentence at a time) |
 | **Whole-sentence revision** | When the sentence ends it is retranslated whole; captions and the call record show the corrected version |
 | **Speaker cue** | The speaker sees where their words are: *"Dida is hearing you, translating the rest"*. It never asks them to wait |
 | **Self-corrections** | "1.5 lakh. No no, 2 lakh" keeps 2 lakh, even when the correction is its own sentence |
@@ -169,7 +172,7 @@ On each device, first open https://10.124.0.108:8000/health and accept the certi
 | **Gender** | "Translate me as a woman / a man" goes to Sarvam Translate and to the Bulbul voice |
 | **Interface in Hindi and Bengali** | The join screen changes language as you pick it; the call screen follows your call language |
 | **Instant short replies** | "ठीक है", "আচ্ছা", "okay": translation and voice are kept after the first time |
-| **Test clips** | Recorded sentences you can play into any call, so one person can try it |
+| **Test clips** | Sentences you can play into any call, so one person can try it: recorded for Hindi, Bengali and English, voiced by Bulbul for the other 8 |
 | **Dashboard** | Calendar of calls and check-ups, who is due a call, past calls with summaries, join by code or link |
 | **Same-language calls** | If both speak the same language, the call is plain audio with captions and no translation |
 | **Credit safety** | Per-call and per-process caps, a cost ledger, and a free demo mode for development |
@@ -259,8 +262,8 @@ including the ones that failed: [`log.md`](log.md).
 
 | Product | Where |
 |---|---|
-| **Saaras** (`saaras:v4`, streaming) | Live speech-to-text; its partial words feed the cut model |
-| **Sarvam Translate** (`sarvam-translate:v1`) | Into Hindi and Bengali: fully native script for elders, with the speaker's gender |
+| **Saaras** (`saaras:v4`, streaming) | Live speech-to-text in all 11 languages; its partial words feed the cut model |
+| **Sarvam Translate** (`sarvam-translate:v1`) | Into the 10 Indian languages: fully native script for elders, with the speaker's gender |
 | **Mayura** (`mayura:v1`) | Into English |
 | **Bulbul** (`bulbul:v3`, streaming) | Translated voice, `shubh` or `ishita` to match the speaker |
 | **Sarvam 105B** | The summary after each call, reasoning off |
@@ -323,6 +326,7 @@ voice recorded on the other side (cache off). Seconds after the speaker stopped:
 
 | Part | Result |
 |---|---|
+| The 8 other languages, live (one call each, heard in English) | all work: Saaras → Sarvam Translate → Bulbul; English voice starts −4.6 to +1.8 s after the speaker stops |
 | Two-person call (demo engine) | pass: early pieces, revision, voice, speaker cue, same-language relay, third person refused |
 | Numbers and times (18 cases, including look-alike negations) | all pass |
 | Accounts, calendar, call records | pass |

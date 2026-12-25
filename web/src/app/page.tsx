@@ -53,8 +53,8 @@ function Hero() {
           Call your family in your language. They hear you in theirs.
         </h1>
         <p className="mx-auto mt-6 max-w-[36rem] text-[19px] leading-[1.55] text-chalk-2">
-          A voice call for Hindi, Bengali and English. Setu translates while you are still
-          talking, so the other person is never waiting for the end of your sentence.
+          A voice call in 11 Indian languages. In Hindi, Bengali and English, Setu translates
+          while you are still talking, so the other person is never waiting for the end of your sentence.
         </p>
         <div className="mt-9 flex justify-center">
           <StartCall dark />
@@ -139,7 +139,7 @@ function Checks() {
 
 function ForFamilies() {
   const points = [
-    ["Large text in their own script", "Devanagari, Bengali or Latin, set large, with the original underneath for anyone who wants to check."],
+    ["Large text in their own script", "Devanagari, Bengali, Tamil, Telugu and the other Indian scripts, set large, with the original underneath for anyone who wants to check."],
     ["A voice, if reading is hard", "Each line is read aloud in a calm voice. The listener never hears the other language underneath it."],
     ["Nothing to set up", "Send the code on WhatsApp. They join from the browser on their phone."],
   ];
@@ -219,7 +219,7 @@ function Memory() {
 function Questions() {
   const qa = [
     ["Does the other person need to install anything?", "No. They open the link or type the code in any browser, on a phone or a computer, and pick their language."],
-    ["Which languages work?", "Hindi, Bengali and English, in any pair, including speech that mixes English words into Hindi or Bengali. If both people speak the same language, Setu passes their voices straight through."],
+    ["Which languages work?", "Hindi, Bengali, English, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia, in any pair. Between Hindi, Bengali and English, Setu starts translating mid-sentence, including speech that mixes English words into Hindi or Bengali; the other languages are translated a sentence at a time. If both people speak the same language, Setu passes their voices straight through."],
     ["How long does the other person wait?", "On our four measured sentences, the translated voice started between 0.7 s before and 2.1 s after the speaker stopped, and finished 4.2 to 7.6 s after. Captions come about half a second before the voice. The timings section above shows each one."],
     ["How many people can join a call?", "Two. Setu is built for one-to-one calls, so each person hears exactly one voice, in their own language."],
     ["What if a translation gets a name or a number wrong?", "Setu checks relatives, places, days and amounts against what was said, and corrects or retranslates the line. Corrected lines are marked on screen."],

@@ -48,14 +48,14 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   return r.json();
 }
 
-export type User = { id: number; email: string; name: string; lang: "hi" | "bn" | "en" };
+export type User = { id: number; email: string; name: string; lang: Lang };
 export type Kind = "call" | "checkup" | "followup";
 export type CalEvent = {
   id: number; kind: Kind; title: string; who: string | null; date: string; time: string | null;
   contact_id: number | null; call_id: number | null; done: boolean;
 };
 export type Contact = {
-  id: number; name: string; relation: string | null; lang: "hi" | "bn" | "en"; every_days: number | null;
+  id: number; name: string; relation: string | null; lang: Lang; every_days: number | null;
   last_call?: number | null; next_due?: string | null; calls?: number;
 };
 export type SummaryItem = { kind: Kind; title: string; who: string | null; date: string | null; time: string | null };

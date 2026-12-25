@@ -65,6 +65,11 @@ def _is_number(w: str) -> bool:
 
 
 # a piece never ends on these: the next word belongs with them
+# Languages the hand rules know. Which directions cut early is the cut model's call (the
+# model file lists the directions it was validated on); a direction it doesn't list, or any
+# direction when there is no model, outside these languages, is translated a sentence at a time.
+CUT_LANGS = ("hi", "bn", "en")
+
 _NO_END = {
     "hi": {"को", "का", "की", "के", "में", "से", "पर", "ने", "तक", "लिए", "वाला", "वाली", "बहुत",
            "मेरा", "मेरी", "मेरे", "तुम्हारा", "तुम्हारी", "आपका", "आपकी", "उसका", "उसकी",
@@ -100,9 +105,9 @@ def _bad_end(words: list[str], i: int, lang: str) -> bool:
     w = norm(words[i - 1])
     if _is_number(words[i - 1]) or (i < len(words) and _is_number(words[i])):
         return True                          # never split a number, a time or an amount
-    if i < len(words) and norm(words[i]) in _CONT_N[lang]:
+    if i < len(words) and norm(words[i]) in _CONT_N.get(lang, ()):
         return True                          # the next word finishes this verb
-    return w in _NO_END_N[lang] or w.endswith(_NO_END_SUF_N[lang])
+    return w in _NO_END_N.get(lang, ()) or w.endswith(_NO_END_SUF_N.get(lang, ()))
 
 
 _NO_END_N = {k: {norm(x) for x in v} for k, v in _NO_END.items()}
@@ -112,8 +117,8 @@ _CONT_N = {k: {norm(x) for x in v} for k, v in _CONTINUES.items()}
 
 def _verb_end(w: str, lang: str) -> bool:
     n = norm(w)
-    if not n or n in _NOT_VERB[lang]:
-        return False
+    if not n or lang not in _VERB_WORDS or n in _NOT_VERB[lang]:
+        return False                         # no verb lists for this language
     return n in {norm(x) for x in _VERB_WORDS[lang]} or (len(n) >= 3 and n.endswith(_VERB_SUFFIX[lang]))
 
 
@@ -130,6 +135,12 @@ class Committer:
         self.parts: list[str] = []
 
     def feed(self, partial: str, tgt: str | None = None) -> list[str]:
+        from setu import laal
+        model = laal.get() if tgt and tgt != self.lang else None
+        if model and not model.covers(self.lang, tgt):
+            model = None
+        if not model and (self.lang not in CUT_LANGS or (tgt and tgt not in CUT_LANGS)):
+            return []      # no validated cut model or rules for this direction: whole sentences
         cur = partial.split()
         n = 0
         while n < min(len(cur), len(self.prev)) and norm(cur[n]) == norm(self.prev[n]):
@@ -137,10 +148,6 @@ class Committer:
         self.prev = cur
         stable = min(n, len(cur) - 1)       # the newest word may still be growing
         out = []
-        model = None
-        if tgt and tgt != self.lang:
-            from setu import laal
-            model = laal.get()
         ready = model(cur[:stable + model.ahead], self.lang, tgt) if model else None
         while True:
             cut = (self._boundary_model(cur, self.done, stable, ready, model.threshold) if model

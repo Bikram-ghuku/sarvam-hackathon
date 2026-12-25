@@ -19,7 +19,7 @@ CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode 
 
 async def run(clip, src, tgt):
     code = httpx.post(f"https://{BASE}/api/rooms", verify=False).json()["code"]
-    w = wave.open(f"data/clips/{clip}.wav"); x = np.frombuffer(w.readframes(w.getnframes()), np.int16)
+    w = wave.open(f"data/clips/{clip.split(':')[0]}.wav"); x = np.frombuffer(w.readframes(w.getnframes()), np.int16)
     frames = [x[i:i + 1920] for i in range(0, len(x) - 1919, 1920)]
     rms = [float(np.sqrt(((f / 32768) ** 2).mean())) for f in frames]
     loud = [k for k, r in enumerate(rms) if r > 0.012]
@@ -84,7 +84,7 @@ async def run(clip, src, tgt):
             first_voice = first_voice or t
             play_end = max(play_end, t) + n / 48000
     import os; os.makedirs(OUT, exist_ok=True)
-    with wave.open(f"{OUT}/{clip}_{src}-{tgt}.wav", "wb") as o:
+    with wave.open(f"{OUT}/{clip.split(':')[0]}_{src}-{tgt}.wav", "wb") as o:
         o.setnchannels(1); o.setsampwidth(2); o.setframerate(24000); o.writeframes(b"".join(pcm))
     rel = lambda t: f"{t - s_end:+.2f}s"
     print(f"\n== {clip} {src}->{tgt}  speech {s_start:.2f}-{s_end:.2f}s ({s_end - s_start:.1f}s long)")
@@ -106,7 +106,11 @@ async def main():
     out = []
     runs = [("hi_00", "hi", "bn"), ("bn_02", "bn", "hi"), ("en_00", "en", "bn"), ("bn_03", "bn", "en"),
             # self-corrections and a contrast, run by name: hi_01 bn_01 en_01
-            ("hi_01", "hi", "en"), ("bn_01", "bn", "hi"), ("en_01", "en", "hi")]
+            ("hi_01", "hi", "en"), ("bn_01", "bn", "hi"), ("en_01", "en", "hi"),
+            # the other 8 languages (generated clips, spike/lang_clips.py), heard in English,
+            # and Hindi heard in Tamil: run by name, e.g. ta_00 te_00 … hi_00:ta
+            *[(f"{l}_00", l, "en") for l in ("ta", "te", "mr", "gu", "kn", "ml", "pa", "od")],
+            ("hi_00:ta", "hi", "ta")]
     default = {"hi_00", "bn_02", "en_00", "bn_03"}
     only = sys.argv[2:]
     for clip, src, tgt in [r for r in runs if (r[0] in only if only else r[0] in default)]:

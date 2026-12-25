@@ -25,7 +25,8 @@
   --color-ok: #16a34a;
   --color-bad: #dc2626;
 
-  --font-sans: var(--font-figtree), var(--font-hind), var(--font-hind-bn), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), var(--font-hind), var(--font-hind-bn), var(--font-ta), var(--font-te),
+    var(--font-gu), var(--font-kn), var(--font-ml), var(--font-pa), var(--font-od), system-ui, sans-serif;
   --font-serif: var(--font-instrument), Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
@@ -40,6 +41,7 @@ body { font-family: var(--font-sans); }
 /* Each script gets its own face first, so shared code points never fall to the wrong one */
 :lang(hi) { font-family: var(--font-hind), var(--font-figtree), sans-serif; }
 :lang(bn) { font-family: var(--font-hind-bn), var(--font-figtree), sans-serif; }
+:lang(mr) { font-family: var(--font-hind), var(--font-figtree), sans-serif; }
 
 .hairline { border-color: color-mix(in srgb, currentColor 9%, transparent); }
 

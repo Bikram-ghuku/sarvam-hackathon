@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from setu import policy  # noqa: E402
 
-LANG_ID = {"hi": 0, "bn": 1, "en": 2}
+# The order is fixed: the exported file stores it ("langs") and the server reads it from there.
+LANG_ID = {l: k for k, l in enumerate(("hi", "bn", "en", "ta", "te", "mr", "gu", "kn", "ml", "pa", "od"))}
 BUCKETS = 1 << 17
 NGRAMS = (2, 3, 4)
 MAXG = 24                       # n-grams kept per word
@@ -34,7 +35,7 @@ N_FEATS = 9
 def grams(word: str) -> list[int]:
     w = f"<{policy.norm(word)}>"
     g = [w] + [w[i:i + n] for n in NGRAMS for i in range(len(w) - n + 1)]
-    return [1 + zlib.crc32(x.encode()) % (BUCKETS - 1) for x in g[:MAXG]]
+    return [1 + zlib.crc32(x.encode()) % (BUCKETS - 1) for x in g[:MAXG]]   # BUCKETS: see train.py --buckets
 
 
 def rule_feats(words: list[str], i: int, lang: str, ahead: int = 1) -> list[float]:
@@ -47,8 +48,8 @@ def rule_feats(words: list[str], i: int, lang: str, ahead: int = 1) -> list[floa
         float(policy._is_number(prev)),
         float(bool(nxt) and policy._is_number(nxt)),
         float(policy._verb_end(prev, lang)),
-        float(nn_ in policy._CONJ[lang]),
-        float(np_ in {policy.norm(x) for x in policy._NO_END[lang]}),
+        float(nn_ in policy._CONJ.get(lang, ())),
+        float(np_ in policy._NO_END_N.get(lang, ())),     # no lists for the 8 newer languages: 0
         float(policy._bad_end(words, i, lang)) if nxt else float(policy._is_number(prev)),
         min(len(np_), 12) / 12,
         min(i, 24) / 24,
@@ -131,14 +132,15 @@ class CRF(nn.Module):
 
 
 class Laal(nn.Module):
-    def __init__(self, kind: str = "gru_crf", dim: int = 64, hidden: int = 128, ahead: int = 1):
+    def __init__(self, kind: str = "gru_crf", dim: int = 64, hidden: int = 128, ahead: int = 1,
+                 buckets: int = BUCKETS):
         super().__init__()
         self.kind, self.ahead = kind, ahead
-        self.lang = nn.Embedding(3, 8)
+        self.lang = nn.Embedding(len(LANG_ID), 8)
         if kind == "lr":
             self.out = nn.Linear(N_FEATS + 16, 2)
             return
-        self.emb = nn.EmbeddingBag(BUCKETS, dim, mode="mean", padding_idx=0)
+        self.emb = nn.EmbeddingBag(buckets, dim, mode="mean", padding_idx=0)
         self.gru = nn.GRU((1 + ahead) * dim + N_FEATS + 16, hidden, batch_first=True)
         self.out = nn.Linear(hidden, 2)
         if kind == "gru_crf":

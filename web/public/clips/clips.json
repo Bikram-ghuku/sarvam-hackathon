@@ -82,5 +82,69 @@
   "text": "Riya got admission in Pune, her classes start on the third of January.",
   "url": "/clips/en_03.wav",
   "seconds": 5.8
+ },
+ {
+  "id": "ta_00",
+  "lang": "ta",
+  "text": "பாட்டி, நான் ஞாயிற்றுக்கிழமை மாலை வீட்டுக்கு வந்துடுவேன், தயவுசெஞ்சு உங்க மாத்திரைகளை தயார் வச்சு வெச்சுக்கோங்க.",
+  "url": "/clips/ta_00.wav",
+  "seconds": 7.6,
+  "generated": true
+ },
+ {
+  "id": "te_00",
+  "lang": "te",
+  "text": "నానమ్మ, నేను ఆదివారం సాయంత్రం ఇంటికి చేరుకుంటాను, దయచేసి మీ మందులు సిద్ధంగా ఉంచండి.",
+  "url": "/clips/te_00.wav",
+  "seconds": 8.6,
+  "generated": true
+ },
+ {
+  "id": "mr_00",
+  "lang": "mr",
+  "text": "आजी, मी रविवारी संध्याकाळी घरी पोहोचेल, कृपया तुमची औषधे तयार ठेवा.",
+  "url": "/clips/mr_00.wav",
+  "seconds": 6.7,
+  "generated": true
+ },
+ {
+  "id": "gu_00",
+  "lang": "gu",
+  "text": "દાદા, હું રવિવારે સાંજે ઘરે પહોંચીશ, મહેરબાની કરીને તમારી દવાઓ તૈયાર રાખજો.",
+  "url": "/clips/gu_00.wav",
+  "seconds": 7.3,
+  "generated": true
+ },
+ {
+  "id": "kn_00",
+  "lang": "kn",
+  "text": "ಅಜ್ಜಿ, ನಾನು ಭಾನುವಾರ ಸಂಜೆ ಮನೆಗೆ ಬರುತ್ತೇನೆ, ದಯವಿಟ್ಟು ನಿಮ್ಮ ಔಷಧಿಗಳನ್ನು ಸಿದ್ಧವಾಗಿಡಿ.",
+  "url": "/clips/kn_00.wav",
+  "seconds": 7.4,
+  "generated": true
+ },
+ {
+  "id": "ml_00",
+  "lang": "ml",
+  "text": "മുത്തച്ഛാ, ഞാൻ ഞായറാഴ്ച വൈകുന്നേരം വീട്ടിലെത്തും, ദയവായി നിങ്ങളുടെ മരുന്നുകൾ തയ്യാറാക്കി വെക്കുക.",
+  "url": "/clips/ml_00.wav",
+  "seconds": 7.5,
+  "generated": true
+ },
+ {
+  "id": "pa_00",
+  "lang": "pa",
+  "text": "ਦਾਦੀ ਜੀ, ਮੈਂ ਐਤਵਾਰ ਸ਼ਾਮ ਨੂੰ ਘਰ ਪਹੁੰਚਾਂਗਾ, ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀਆਂ ਦਵਾਈਆਂ ਤਿਆਰ ਰੱਖਣਾ।",
+  "url": "/clips/pa_00.wav",
+  "seconds": 6.7,
+  "generated": true
+ },
+ {
+  "id": "od_00",
+  "lang": "od",
+  "text": "ଆଈ, ମୁଁ ରବିବାର ସନ୍ଧ୍ୟାରେ ଘରେ ପହଞ୍ଚିବି, ଦୟାକରି ତୁମର ଔଷଧ ପ୍ରସ୍ତୁତ ରଖ।",
+  "url": "/clips/od_00.wav",
+  "seconds": 6.8,
+  "generated": true
  }
 ]

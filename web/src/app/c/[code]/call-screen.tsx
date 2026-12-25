@@ -437,7 +437,10 @@ function TestClips({ call, btn, s }: { call: ReturnType<typeof useCall>; btn: st
                 <button onClick={() => { call.playClip(c); setOpen(false); }}
                   className="flex w-full items-start gap-3 rounded-[10px] px-2 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ember">
                   <span lang={c.lang} className="mt-0.5 w-14 shrink-0 text-[13px] text-chalk-3">{LANGS[c.lang].native}</span>
-                  <span lang={c.lang} className="min-w-0 flex-1 text-[15px] leading-snug text-chalk">{c.text}</span>
+                  <span className="min-w-0 flex-1">
+                    <span lang={c.lang} className="block text-[15px] leading-snug text-chalk">{c.text}</span>
+                    {c.generated && <span className="mt-0.5 block text-[12px] text-chalk-3">Generated voice</span>}
+                  </span>
                   <span className="mt-0.5 shrink-0 font-mono text-[12px] tabular-nums text-chalk-3">{c.seconds.toFixed(0)} s</span>
                 </button>
               </li>

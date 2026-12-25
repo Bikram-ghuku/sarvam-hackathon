@@ -894,3 +894,35 @@ Credits this step: ~0.35 (one en_00 benchmark run).
 
 ## 2026-12-25 — README restructured
 README rewritten in the user-supplied template style (centered header, collapsible contents, highlights, getting started with configuration and service tables, features, usage with real clip outputs and screenshots, how it works, Sarvam APIs, project structure, testing with all measured results, troubleshooting, references). New images in docs/images (logo.svg from the app's bridge mark, landing, Hindi join screen, Bengali call screen with the speaker cue). Every example is a logged real output; mermaid diagrams render.
+
+## 2026-12-25 — 8 more languages (11 in all)
+
+Added Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia (leaderboard: 2 points per Indian language).
+- **Backend:** `sarvam.LANGS` holds all 11. Odia is `od-IN` for Translate and Bulbul but `or-IN` for realtime STT (`STT_LANGS`).
+- **Cut policy:** `CUT_LANGS = hi, bn, en`. For any other source or target, `Committer.feed` returns nothing, so the whole sentence is translated at its end. No KeyError path into the hand rules.
+- **Guard:** the kin/name check skips languages without word lists. Indian grouping now runs for every Indian target, with rupee words for all 11 (a Tamil output had "ரூ.12000").
+- **Web:** 11 languages in the pickers. The interface falls back to English for the 8 new ones (their calls, captions and voice are in their own language). Noto Sans for 7 more scripts, loaded on demand.
+- **Bugs found:**
+  - `next/font` rejects spread options (every page 500'd); tsc missed it, the browser check caught it.
+  - Malayalam overflowed a 4-column picker; went back to 3 columns.
+- **Test clips:** `spike/lang_clips.py`. One English family sentence, translated by sarvam-translate, voiced by Bulbul (shubh), with silence padding. Marked "Generated voice" in the app.
+  - Sarvam Translate rendered "Grandma" as grandfather in Gujarati (દાદા) and Malayalam (മുത്തച്ഛാ). Left as is: these are just the spoken test sentences.
+
+**Live, one call each (bench_ws, cache off), heard in English; seconds after the speaker stopped:**
+
+| Clip | Final (last) | Translated | First voice | Voice ends |
+|---|---|---|---|---|
+| ta_00 | +0.50 | +1.27 | −4.04 | +3.29 |
+| te_00 | +0.47 | +1.23 | −4.57 | +2.83 |
+| mr_00 | +0.77 | +1.49 | −2.91 | +4.87 |
+| gu_00 | +0.55 | +1.33 | +1.66 | +4.96 |
+| kn_00 | +0.49 | +1.15 | −3.63 | +2.77 |
+| ml_00 | +0.68 | +1.40 | −3.74 | +4.50 |
+| pa_00 | +0.64 | +1.46 | +1.76 | +5.26 |
+| od_00 | +0.34 | +0.99 | −1.16 | +2.55 |
+| hi_00 → ta | +0.67 | +2.11 | +2.46 | +7.70 |
+
+- All translations correct.
+- Early voice here comes from Saaras ending sentences at the clips' comma pauses. It is not the cut model (which is off for these languages). Generated speech pauses cleanly; real speakers may pause less.
+
+Raw: runs/latency-r2/bench-langs.json. Credits ~93.6 before the clips; see /health for after.

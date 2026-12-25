@@ -18,11 +18,11 @@ from setu import diary, guard, store
 from setu.engines import MOCK, other_model
 from setu.policy import Committer, same_words, sounds_finished
 from setu.audio import FRAME_MS, Downsampler, mulaw_encode
-from setu.sarvam import PRICE
+from setu.sarvam import LANGS as _SARVAM_LANGS, PRICE
 
 log = logging.getLogger("setu")
 
-LANGS = ("hi", "bn", "en")
+LANGS = tuple(_SARVAM_LANGS)      # every language a person can speak in a call
 MAX_PEERS = 2                    # one-to-one calls
 MAX_ROOMS = int(os.environ.get("SETU_MAX_ROOMS", "200"))
 ROOM_BUDGET = float(os.environ.get("SETU_ROOM_BUDGET", "15"))   # credits per room

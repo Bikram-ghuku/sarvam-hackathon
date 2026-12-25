@@ -1,11 +1,14 @@
-import type { Lang } from "./langs";
+import { LANGS, type Lang } from "./langs";
 
 /** Interface text for the call screens, in the language the person speaks in the call.
  *  The person joining is often a grandparent who reads only Hindi or Bengali. */
-const NAMES: Record<Lang, Record<Lang, string>> = {
-  en: { hi: "Hindi", bn: "Bengali", en: "English" },
-  hi: { hi: "हिन्दी", bn: "बांग्ला", en: "अंग्रेज़ी" },
-  bn: { hi: "হিন্দি", bn: "বাংলা", en: "ইংরেজি" },
+const NAMES: Record<"en" | "hi" | "bn", Record<Lang, string>> = {
+  en: { hi: "Hindi", bn: "Bengali", en: "English", ta: "Tamil", te: "Telugu", mr: "Marathi",
+        gu: "Gujarati", kn: "Kannada", ml: "Malayalam", pa: "Punjabi", od: "Odia" },
+  hi: { hi: "हिन्दी", bn: "बांग्ला", en: "अंग्रेज़ी", ta: "तमिल", te: "तेलुगु", mr: "मराठी",
+        gu: "गुजराती", kn: "कन्नड़", ml: "मलयालम", pa: "पंजाबी", od: "ओड़िया" },
+  bn: { hi: "হিন্দি", bn: "বাংলা", en: "ইংরেজি", ta: "তামিল", te: "তেলুগু", mr: "মারাঠি",
+        gu: "গুজরাটি", kn: "কন্নড়", ml: "মালয়ালম", pa: "পাঞ্জাবি", od: "ওড়িয়া" },
 };
 
 const T = {
@@ -159,17 +162,23 @@ const T = {
     home: "হোম",
     newCall: "নতুন কল শুরু করুন",
   },
-} satisfies Record<Lang, Record<string, string | ((s: string) => string)>>;
+} satisfies Record<"en" | "hi" | "bn", Record<string, string | ((s: string) => string)>>;
 
 export type Strings = (typeof T)["en"];
 
+/** Interface text in Hindi, Bengali or English. Other languages read the English interface for
+ *  now; their calls, captions and voice are fully in their own language. */
+function uiLang(ui: Lang): "en" | "hi" | "bn" {
+  return ui === "hi" || ui === "bn" ? ui : "en";
+}
+
 export function t(ui: Lang): Strings {
-  return T[ui];
+  return T[uiLang(ui)];
 }
 
 /** A language's name, written in the interface language. */
 export function langName(ui: Lang, l: Lang): string {
-  return NAMES[ui][l];
+  return NAMES[uiLang(ui)][l];
 }
 
 /** The language this browser last joined a call in, for screens shown before joining. */
@@ -177,7 +186,7 @@ export function savedLang(): Lang {
   if (typeof window === "undefined") return "en";
   try {
     const l = JSON.parse(localStorage.getItem("setu:me") ?? "{}").lang;
-    return l === "hi" || l === "bn" || l === "en" ? l : "en";
+    return l in LANGS ? (l as Lang) : "en";
   } catch {
     return "en";
   }

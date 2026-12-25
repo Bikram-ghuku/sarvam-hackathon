@@ -226,7 +226,7 @@ class MockSTT:
 
     async def send(self, pcm16k: bytes):
         if not self._words:
-            self._words = _CANNED[self.lang][self._n % 2].split()
+            self._words = _CANNED.get(self.lang, _CANNED["en"])[self._n % 2].split()
             self._said = 0
         self._frames += 1
         if self._frames % 4 == 0 and self._said < len(self._words):   # a word per ~320 ms
@@ -260,7 +260,7 @@ class MockEngine:
     async def translate(self, text: str, src: str, tgt: str, model: str | None = None, gender: str | None = None) -> str:
         """A piece of a canned sentence gets the matching share of its canned translation."""
         await asyncio.sleep(0.7)
-        for i, sent in enumerate(_CANNED[src]):
+        for i, sent in enumerate(_CANNED.get(src, [])):
             if (src, tgt, i) in _MOCK_TR or (i == 0 and (src, tgt) in _MOCK_TR):
                 full = _MOCK_TR.get((src, tgt, i)) or _MOCK_TR[(src, tgt)]
             else:

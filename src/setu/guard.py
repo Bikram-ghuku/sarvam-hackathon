@@ -190,7 +190,7 @@ _SUFFIXES = ("", "s", "'s", "को", "ने", "से", "का", "की", "�
 
 
 def _forms(fact: str, lang: str) -> list[str]:
-    return [norm(f) for f in FACTS[fact][lang]]
+    return [norm(f) for f in FACTS[fact].get(lang, [])]    # no word lists yet: nothing to check
 
 
 def _has(words: list[str], joined: str, forms: list[str]) -> bool:
@@ -470,7 +470,8 @@ def spoken_times(text: str, lang: str) -> str:
 
 
 # --- amounts with Indian grouping ---------------------------------------------
-_CUR = r"(?:₹|rs\.?|inr|रुपये|रुपए|रुपया|रुपयों|টাকা|টাকার|rupees?)"
+_CUR = (r"(?:₹|rs\.?|inr|रुपये|रुपए|रुपया|रुपयों|টাকা|টাকার|rupees?"
+        r"|ரூ\.?|ரூபாய்|రూ\.?|రూపాయలు|રૂ\.?|રૂપિયા|ರೂ\.?|ರೂಪಾಯಿ|രൂ\.?|രൂപ|ਰੁ\.?|ਰੁਪਏ|ଟଙ୍କା)")
 
 
 def opens_with_correction(text: str, lang: str) -> bool:
@@ -494,7 +495,7 @@ def indian_grouping(text: str, lang: str | None = None) -> str:
         if head:
             parts.insert(0, head)
         return ",".join(parts + [tail])
-    if lang in ("hi", "bn"):     # the translator writes 200,000; Indian readers expect 2,00,000
+    if lang and lang != "en":    # the translator writes 200,000; Indian readers expect 2,00,000
         text = re.sub(r"(?<![\d,])\d{1,3}(?:,\d{3}){1,2}(?![\d,])",
                       lambda m: group(m.group()) if int(m.group().replace(",", "")) >= 100000 else m.group(), text)
     text = re.sub(rf"(?i)({_CUR}\s?)(\d+(?:,\d+)*)", lambda m: m.group(1) + group(m.group(2)), text)

@@ -20,9 +20,13 @@ load_dotenv()
 
 API = "https://api.sarvam.ai"
 WSS = "wss://api.sarvam.ai"
-LANGS = {"hi": "hi-IN", "bn": "bn-IN", "en": "en-IN"}
+# Hindi, Bengali, English, and 8 more languages that Saaras, Sarvam Translate, Mayura and Bulbul v3
+# all support. Odia is "od-IN" for translation and voice but "or-IN" for realtime speech-to-text.
+LANGS = {"hi": "hi-IN", "bn": "bn-IN", "en": "en-IN", "ta": "ta-IN", "te": "te-IN", "mr": "mr-IN",
+         "gu": "gu-IN", "kn": "kn-IN", "ml": "ml-IN", "pa": "pa-IN", "od": "od-IN"}
+STT_LANGS = {**LANGS, "od": "or-IN"}
 # bulbul:v3 voices are multilingual; one per listener language.
-VOICES = {"hi": "shubh", "bn": "shubh", "en": "shubh"}
+VOICES = {lang: "shubh" for lang in LANGS}
 # the translated voice matches the speaker: Sarvam's docs name shubh as male and ishita as female
 SPEAKERS = {"m": "shubh", "f": "ishita"}
 GENDER = {"m": "Male", "f": "Female"}
@@ -158,7 +162,7 @@ async def chat(http: httpx.AsyncClient, messages: list[dict], model: str = "sarv
 async def stt_stream(lang: str, stream_type: str = "fast", silence_ms: int = 600):
     """Realtime STT socket. Send 16 kHz s16le PCM chunks (<=500 ms each) as
     binary frames; receive JSON events (transcript.partial / transcript.final)."""
-    q = {"language_code": LANGS[lang], "model": "saaras:v4", "stream_type": stream_type,
+    q = {"language_code": STT_LANGS[lang], "model": "saaras:v4", "stream_type": stream_type,
          "sample_rate": "16000", "encoding": "linear16",
          "silence_duration_ms": str(silence_ms)}
     url = f"{WSS}/speech-to-text-realtime/ws?" + str(httpx.QueryParams(q))

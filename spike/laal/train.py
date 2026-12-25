@@ -12,6 +12,7 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
+import model as M  # noqa: E402
 from model import Laal, collate, encode  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,16 +53,21 @@ def split_of(text: str) -> str:
 
 
 ALIGN = ROOT / "data" / "laal" / "align_labels.jsonl"
+MULTI = ROOT / "data" / "laal" / "align_multi.jsonl"      # the other 104 directions (multi.py)
 
 
-def load(tau: float = 85, source: str = "align", ahead: int = 1):
+def load(tau: float = 85, source: str = "align", ahead: int = 1, multi: bool = False):
     data = {"train": [], "dev": [], "test": []}
     if source == "align":
-        for l in ALIGN.open():
-            r = json.loads(l)
-            if len(r["words"]) < 3:
-                continue
-            data[split_of(r["text"])].append((encode(r["words"], r["src"], r["tgt"], ahead), r["y"], r))
+        files = [ALIGN] + ([MULTI] if multi and MULTI.exists() else [])
+        for f in files:
+            for l in f.open():
+                r = json.loads(l)
+                if len(r["words"]) < 3:
+                    continue
+                # a sentence and its translations into other languages share a split
+                data[split_of(r.get("group", r["text"]))].append(
+                    (encode(r["words"], r["src"], r["tgt"], ahead), r["y"], {k: r[k] for k in ("src", "tgt", "text")}))
         return data
     if source == "llm":
         for key, r in llm_votes().items():
@@ -114,9 +120,9 @@ def f1_at(s, y, th=0.5):
     return round(2 * p * r / (p + r), 3) if p + r else 0.0, round(p, 3), round(r, 3)
 
 
-def train(kind: str, data, epochs: int, dev="cuda", seed=0, ahead=1):
+def train(kind: str, data, epochs: int, dev="cuda", seed=0, ahead=1, dim=64, hidden=128):
     torch.manual_seed(seed); random.seed(seed)
-    model = Laal(kind, ahead=ahead).to(dev)
+    model = Laal(kind, ahead=ahead, dim=dim, hidden=hidden, buckets=M.BUCKETS).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3 if kind == "lr" else 2e-3, weight_decay=1e-4)
     rows = data["train"]
     pos = sum(sum(y) for _, y, _ in rows); tot = sum(len(y) for _, y, _ in rows)
@@ -147,22 +153,37 @@ def main():
     ap.add_argument("--kinds", default="lr,gru,gru_crf")
     ap.add_argument("--labels", default="align", choices=["align", "llm", "chrf"])
     ap.add_argument("--ahead", type=int, default=1, help="lookahead words the model sees (0, 1, 2)")
+    ap.add_argument("--multi", action="store_true", help="add the 104 other directions (11 languages)")
+    ap.add_argument("--dim", type=int, default=64)
+    ap.add_argument("--hidden", type=int, default=128)
+    ap.add_argument("--buckets", type=int, default=17, help="log2 of the n-gram hash table size")
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
-    data = load(a.tau, a.labels, a.ahead)
-    tag = "" if a.ahead == 1 else f"_a{a.ahead}"
+    M.BUCKETS = 1 << a.buckets
+    data = load(a.tau, a.labels, a.ahead, a.multi)
+    tag = ("" if a.ahead == 1 else f"_a{a.ahead}") + (f"_{a.tag}" if a.tag else "")
     for k, v in data.items():
         n = sum(len(y) for _, y, _ in v); p = sum(sum(y) for _, y, _ in v)
         print(f"{k}: {len(v)} sentence-directions, {n} cut points, {p / max(n, 1):.1%} safe")
     OUTDIR.mkdir(parents=True, exist_ok=True)
     report = {"tau": a.tau, "labels": a.labels}
     for kind in a.kinds.split(","):
-        model, best = train(kind, data, a.epochs if kind != "lr" else 6, ahead=a.ahead)
+        model, best = train(kind, data, a.epochs if kind != "lr" else 6, ahead=a.ahead, dim=a.dim, hidden=a.hidden)
         s, y = scores(model, data["test"])
+        per_dir = {}
+        for d in sorted({(r["src"], r["tgt"]) for _, _, r in data["test"]}):
+            rows = [x for x in data["test"] if (x[2]["src"], x[2]["tgt"]) == d]
+            ds, dy = scores(model, rows)
+            per_dir[">".join(d)] = {"n": len(rows), "auc": round(auc(ds, dy), 4),
+                                   "f1_p_r@0.6": f1_at(ds, dy, 0.6), "safe": round(sum(dy) / max(len(dy), 1), 3)}
+        (OUTDIR / f"per_dir_{kind}{tag}.json").write_text(json.dumps(per_dir, indent=1))
         n_params = sum(p.numel() for p in model.parameters())
         report[kind + tag] = {"test_auc": round(auc(s, y), 4), "test_f1_p_r@0.5": f1_at(s, y), "dev_auc": round(best, 4),
                         "params": n_params}
         print(kind + tag, report[kind + tag], flush=True)
-        torch.save({"kind": kind, "ahead": a.ahead, "state": model.state_dict(), "tau": a.tau}, OUTDIR / f"{kind}{tag}.pt")
+        torch.save({"kind": kind, "ahead": a.ahead, "state": model.state_dict(), "tau": a.tau,
+                    "dim": a.dim, "hidden": a.hidden, "buckets": a.buckets, "langs": list(M.LANG_ID)},
+                   OUTDIR / f"{kind}{tag}.pt")
     rp = OUTDIR / f"train_report{tag}.json"
     rp.write_text(json.dumps(report, indent=1))
 

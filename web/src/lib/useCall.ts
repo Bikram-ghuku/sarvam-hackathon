@@ -7,7 +7,8 @@ import type { Lang } from "./langs";
 
 export type Peer = { id: string; name: string; lang: Lang; slot: number };
 
-export type TestClip = { id: string; lang: Lang; text: string; url: string; seconds: number };
+/** generated: voiced by Bulbul from a translated sentence, for languages we have no recordings of. */
+export type TestClip = { id: string; lang: Lang; text: string; url: string; seconds: number; generated?: boolean };
 
 export type Caption = {
   key: string;
