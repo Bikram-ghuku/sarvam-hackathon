@@ -11,3 +11,6 @@ Sarvam-2.pdf
 *.pem
 .env.*
 !.env.example
+
+# server login keys: never commit
+ssh/

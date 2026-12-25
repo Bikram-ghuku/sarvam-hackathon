@@ -45,11 +45,13 @@ PRICE = {"stt_min": 0.49, "translate_1k": 2.0, "tts_v3_1k": 3.0, "tts_v4_1k": 2.
          # these are guesses for the ledger, check the dashboard if either is used a lot
          "prism_1m": 10.0, "doc_page": 1.5}
 ROOT = Path(__file__).resolve().parents[2]
-LEDGER = ROOT / "runs" / "ledger.jsonl"
+LEDGER = Path(os.environ.get("SETU_LEDGER") or ROOT / "runs" / "ledger.jsonl")
 CACHE = ROOT / "data" / "cache"
 # Hard stop for this process: SETU_BUDGET credits (default 25).
 BUDGET = float(os.environ.get("SETU_BUDGET", "25"))
-_spent = 0.0
+# A public server counts what its ledger already holds, so a restart doesn't reset the cap.
+_spent = (sum(json.loads(l)["cost"] for l in LEDGER.open() if l.strip())
+          if os.environ.get("SETU_BUDGET_LEDGER") == "1" and LEDGER.exists() else 0.0)
 NO_CACHE = os.environ.get("SETU_NO_CACHE") == "1"   # timing runs: every call is real
 
 

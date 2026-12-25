@@ -3,8 +3,10 @@ import type { Lang } from "./langs";
 // Backend location. In production put both behind one host (see docs/ARCHITECTURE.md)
 // and set NEXT_PUBLIC_SETU_API; in development the API runs on :8000 of the same host.
 export function apiBase(): string {
-  if (process.env.NEXT_PUBLIC_SETU_API) return process.env.NEXT_PUBLIC_SETU_API;
-  if (typeof window === "undefined") return "http://localhost:8000";
+  const env = process.env.NEXT_PUBLIC_SETU_API;
+  if (typeof window === "undefined") return env && env !== "same-origin" ? env : "http://localhost:8000";
+  if (env === "same-origin") return window.location.origin;   // deploy/: nginx serves both on one host
+  if (env) return env;
   return `${window.location.protocol}//${window.location.hostname}:8000`;
 }
 

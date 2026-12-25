@@ -981,3 +981,11 @@ The old model may have trained on some of these sentences (it used a different s
 | hi_00 → ta | +1.89 | +2.22 | +6.56 | +2.11 / +2.46 / +7.70 |
 
 No early cut fired in either clip: Saaras sent each sentence as one final, so the gains are run-to-run noise, not the model. The new directions are checked offline only.
+
+## Public deploy and demo video (2026-12-25)
+
+- **Rule change (user):** the 100% penalty for public deployment is gone. "Shipped" (50 pts) needs a README with setup steps plus a working link or demo video.
+- **Deploy (decision: OCI free ARM VM, nginx + Docker, user's choice):** `deploy/compose.yml` runs api (uvicorn), web (`next start`) and nginx (Let's Encrypt via certbot, websocket upgrade for `/ws/`). `deploy/up.sh` gets the first certificate. The web app calls the API on its own origin (`NEXT_PUBLIC_SETU_API=same-origin`).
+- **Credit cap for a public link (decision: 25 credits):** `SETU_BUDGET_LEDGER=1` makes the server count its ledger at start, so restarts don't reset the cap. Tested: 23.5 spent, a 2-credit call refused. When the cap is hit, calls stop translating (no free fallback).
+- **Demo video:** `docs/setu-demo.mp4`, 27 s. A real call recorded with Playwright (new headless Chrome, so audio plays) into a private PulseAudio sink: Dadu plays hi_01 and hi_02, Arjun hears Bengali. The self-correction "5 बजे, नहीं नहीं, 6 बजे" became 6টায় ("used the corrected number"), "ढाई लाख" stayed আড়াই লক্ষ, and the first piece "ডাক্তার বলেছেন …" was spoken 0.2 s early. About 2 credits for two recordings.
+- Not built locally: the Docker images (disk had 300 MB free). First build happens on the VM.

@@ -1,0 +1,32 @@
+# Public Setu. First time: deploy/up.sh. Images come from GitHub (BUILD=1 builds them here).
+services:
+  api:
+    image: ghcr.io/bikram-ghuku/setu-api:latest   # built by .github/workflows/images.yml
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    env_file: ../.env                  # SARVAM_API_KEY
+    environment:
+      SETU_BUDGET: ${SETU_BUDGET:-25}  # total credits this server may spend, across restarts
+    volumes: [setu-data:/data]
+    restart: unless-stopped
+  web:
+    image: ghcr.io/bikram-ghuku/setu-web:latest
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+  nginx:
+    image: nginx:1.29-alpine
+    environment: { DOMAIN: "${DOMAIN:?set DOMAIN, e.g. 1-2-3-4.sslip.io}" }
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,z   # z: SELinux hosts
+      - certs:/etc/letsencrypt
+      - acme:/var/www/certbot
+    # reload every 12 h so renewed certificates are picked up
+    command: ["/bin/sh", "-c", "while :; do sleep 12h; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    depends_on: [api, web]
+    restart: unless-stopped
+  certbot:
+    image: certbot/certbot
+    volumes: [certs:/etc/letsencrypt, acme:/var/www/certbot]
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew -q; sleep 12h & wait $${!}; done"]
+    restart: unless-stopped
+volumes: { setu-data: {}, certs: {}, acme: {} }

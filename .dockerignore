@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+.venv
+data
+runs
+certs
+spike
+tests
+docs
+*.pdf
+*.pem
+web/node_modules
+web/.next

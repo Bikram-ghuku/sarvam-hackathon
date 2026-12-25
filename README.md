@@ -23,6 +23,7 @@
         <li><a href="#installation">Installation</a></li>
         <li><a href="#configuration">Configuration</a></li>
         <li><a href="#phones-and-other-laptops">Phones and other laptops</a></li>
+        <li><a href="#deploy-on-a-server">Deploy on a server</a></li>
       </ul>
     </li>
     <li><a href="#features">Features</a></li>
@@ -52,6 +53,10 @@ Hackathon, *Call Family More* track.
 > **The core idea.** Setu does not wait for you to finish. A small model we trained predicts where a
 > sentence can safely be cut, and that piece is translated and spoken while Setu keeps listening for
 > the rest. In English the translated voice often starts before the speaker has stopped.
+
+**Demo video (27 s, with sound):** [docs/setu-demo.mp4](docs/setu-demo.mp4). A real recorded call:
+Dadu plays two Hindi test clips, Arjun hears and reads them in Bengali. The doctor's "5, no no, 6
+o'clock" comes out as just 6, and "ढाई लाख" stays two and a half lakh.
 
 ### Highlights
 
@@ -155,6 +160,28 @@ On each device, first open https://10.124.0.108:8000/health and accept the certi
 (otherwise the call socket is refused silently), then open https://10.124.0.108:3000.
 
 </details>
+
+### Deploy on a server
+
+Docker Compose runs the API, the web app and nginx, with a free Let's Encrypt certificate (browsers
+need https for the microphone). Any Linux server with Docker works; we use Oracle Cloud's free
+1 GB AMD VM. The prebuilt images are x86 only, so on ARM use `BUILD=1`.
+
+1. Open ports 80 and 443 to the internet. On Oracle Cloud: the subnet's security list, plus the
+   VM's own firewall (`sudo firewall-cmd --permanent --add-service=http --add-service=https &&
+   sudo firewall-cmd --reload` on Oracle Linux).
+2. Install Docker, clone the repo and put `SARVAM_API_KEY=...` in `.env`.
+3. Start it. Without a domain, `<your-ip-with-dashes>.sslip.io` points at your IP:
+
+```sh
+DOMAIN=203-0-113-7.sslip.io EMAIL=you@example.com deploy/up.sh
+```
+
+GitHub Actions builds the two images (`.github/workflows/images.yml`), so even a 1 GB server only
+downloads and runs them; add a few GB of swap there. `BUILD=1 deploy/up.sh` builds on the server
+instead (needs about 3 GB of memory). The server stops calling Sarvam once it has spent
+`SETU_BUDGET` credits in total (default 25, counted across restarts in the `/data` volume). To
+update: `git pull`, then run `deploy/up.sh` again.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
