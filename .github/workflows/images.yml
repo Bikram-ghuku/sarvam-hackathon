@@ -12,6 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix: { part: [api, web] }
     steps:
       - uses: actions/checkout@v4
