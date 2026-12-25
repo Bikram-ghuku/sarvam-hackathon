@@ -945,3 +945,39 @@ The form lists 11 products. The leaderboard gives 10 each for the first 3 and 5 
 - **Dependency avoided:** python-multipart is not installed, so the two upload routes take the raw file as the request body, with options in the query string.
 - **Prices unknown:** Prism and Document AI prices weren't published where we looked. The ledger guesses Rs 10 per 1M Prism tokens and Rs 1.5 per page; check the dashboard.
 - **Bug caught live:** I inserted the new functions between `@asynccontextmanager` and `stt_stream`, so the decorator wrapped `decide` and live speech died ("'async_generator' object has no attribute…"). Mock tests can't see it (they never open the real speech socket). A browser check showed the notice. Fixed, and confirmed with one real hi_00 run (voice +1.26 s).
+
+## One cut model for all 11 languages (2026-12-25)
+
+**Labels:** `spike/laal/multi.py` translated the sentence set into the 8 new languages, then every sentence into every other language with IndicTrans2 (about 142k translations, 81 min on the RTX 3050). mBERT alignment then marked where each sentence can be cut safely (Odia transliterated to Devanagari for alignment only). Result: 131,229 rows over 104 new directions, plus the 6 old ones. A sentence and all its translations share one split.
+
+**Training:** `train.py --multi --kinds gru --ahead 0 --tag multi`, default size (dim 64, hidden 128, 2^17 buckets, 8.5M params). Dev AUC peaked at epoch 2 (0.743) and then fell while training loss kept dropping, so the model overfits early. A larger model is unlikely to help; skipped.
+- Overall test: AUC 0.749, F1/P/R at 0.5 = 0.693 / 0.684 / 0.702 (old 3-language gru_a0: AUC 0.746).
+
+**The 6 live directions, same test sentences, threshold 0.6 (F1 / precision / recall):**
+
+| Direction | Old gru_a0 | New multi | AUC old → new |
+|---|---|---|---|
+| hi>bn | 0.761 / 0.797 / 0.727 | 0.783 / 0.794 / 0.773 | 0.692 → 0.691 |
+| hi>en | 0.566 / 0.810 / 0.435 | 0.634 / 0.798 / 0.525 | 0.756 → 0.743 |
+| bn>hi | 0.747 / 0.784 / 0.713 | 0.810 / 0.762 / 0.864 | 0.661 → 0.688 |
+| bn>en | 0.498 / 0.795 / 0.363 | 0.567 / 0.730 / 0.464 | 0.723 → 0.696 |
+| en>hi | 0.573 / 0.761 / 0.460 | 0.563 / 0.778 / 0.441 | 0.761 → 0.759 |
+| en>bn | 0.521 / 0.723 / 0.407 | 0.563 / 0.737 / 0.456 | 0.719 → 0.726 |
+
+The old model may have trained on some of these sentences (it used a different split), so the comparison favours it. The new one cuts more often at about the same precision; bn>en loses some precision (0.795 → 0.730).
+
+**Which directions get early cuts (decision):**
+- First try: precision at 0.6 at least 0.723 (the old model's lowest) and recall at least 0.05. That gave 42 directions. Rejected: close-order pairs like pa>hi have ~85% safe cuts, so a model that cuts after almost every word still scores high precision. In a test, pa>hi split "ਗਿਆ ਸੀ" into scraps.
+- Chosen: also require AUC at least 0.68 (the new model's lowest on the old 6), so the model must actually tell good cuts from bad ones. **18 directions:** bn>en bn>hi en>bn en>hi gu>en gu>kn hi>bn hi>en hi>kn hi>ta kn>en kn>hi kn>pa mr>en pa>bn pa>en ta>en te>en. The other 92 stay whole-sentence. List in `runs/laal/pairs_multi.txt`.
+- Not covered: od>en (AUC 0.62), ml>en; en>indic for the new languages (low recall).
+
+**Export:** `models/laal.npz` 15.8 MB (was 31.4 MB; float16 embeddings), numpy vs torch max difference 1.2e-4. Mock tests pass. Hand checks: hi>en cuts at "बंद करवा दिया" (as before); pa>en cuts at "ਮੈਂ ਕੱਲ੍ਹ ਬਾਜ਼ਾਰ ਗਿਆ ਸੀ"; pa>hi stays whole.
+
+**Live (bench_ws, cache off), seconds after the speaker stopped:**
+
+| Clip | Translated | First voice | Voice ends | Earlier today (whole sentence) |
+|---|---|---|---|---|
+| ta_00 → en | +1.16 | −4.01 | +2.70 | +1.27 / −4.04 / +3.29 |
+| hi_00 → ta | +1.89 | +2.22 | +6.56 | +2.11 / +2.46 / +7.70 |
+
+No early cut fired in either clip: Saaras sent each sentence as one final, so the gains are run-to-run noise, not the model. The new directions are checked offline only.
