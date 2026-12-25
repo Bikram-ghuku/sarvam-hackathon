@@ -87,6 +87,32 @@ def main():
     assert c.delete(f"/api/calls/{cid}", headers=H).status_code == 200
     assert not [e for e in c.get("/api/events", headers=H).json() if e["call_id"] == cid]
 
+    assert s.get("mood") == "okay"                               # Sarvam Prism (fixed in mock)
+
+    # Dictate: an audio clip becomes text; anything else is refused
+    assert c.post("/api/dictate", content=b"x" * 100, headers={**H, "Content-Type": "audio/webm"}).json()["text"]
+    assert c.post("/api/dictate", content=b"x", headers={**H, "Content-Type": "text/plain"}).status_code == 415
+    assert c.post("/api/dictate", content=b"x", headers={"Content-Type": "audio/webm"}).status_code == 401
+
+    # a photo shared in a call: read, shown to both, translated for the listener, kept in the transcript
+    code = c.post("/api/rooms").json()["code"]
+    with c.websocket_connect(f"/ws/rooms/{code}?name=Arjun&lang=hi") as a, \
+         c.websocket_connect(f"/ws/rooms/{code}?name=Dida&lang=bn") as b:
+        me = a.receive_json()["you"]["id"]
+        img = {"Content-Type": "image/jpeg"}
+        assert c.post(f"/api/rooms/{code}/photo?peer=nobody", content=b"x", headers=img).status_code == 404
+        assert c.post(f"/api/rooms/{code}/photo?peer={me}", content=b"x", headers={"Content-Type": "audio/ogg"}).status_code == 415
+        assert c.post(f"/api/rooms/{code}/photo?peer={me}", content=b"\xff" * 100, headers=img).status_code == 200
+        got = []
+        while not any(m.get("stage") == "translated" for m in got):
+            m = b.receive_json()
+            if m.get("photo"):
+                got.append(m)
+        assert got[0]["stage"] == "final" and "Paracetamol" in got[0]["original"], got
+        assert got[-1]["lang"] == "bn" and got[-1]["text"], got
+        room = __import__("setu.app", fromlist=["hub"]).hub.get(code)
+        assert room.transcript[-1]["photo"] and room.transcript[-1]["translations"].get("bn")
+
     assert c.post("/api/auth/logout", headers=H).status_code == 200
     assert c.get("/api/me", headers=H).status_code == 401
     print("PASS")

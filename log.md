@@ -926,3 +926,22 @@ Added Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia (le
 - Early voice here comes from Saaras ending sentences at the clips' comma pauses. It is not the cut model (which is off for these languages). Generated speech pauses cleanly; real speakers may pause less.
 
 Raw: runs/latency-r2/bench-langs.json. Credits ~93.6 before the clips; see /health for after.
+
+## 2026-12-25 — More Sarvam products (submission form asks which ones)
+
+The form lists 11 products. The leaderboard gives 10 each for the first 3 and 5 for each after. I checked each one's docs (a subagent read docs.sarvam.ai) and made one tiny real call to every API we adopted.
+
+| Product | Decision | Why / how |
+|---|---|---|
+| Sarvam 105B, Saaras, Bulbul, Mayura/Sarvam Translate | already used | — |
+| Token Factory | already used | It is the chat-completions platform the summaries call (/v1/chat/completions, sarvam-105b) |
+| Sarvam Prism | added | After each call, one Decisions call. Choice: well / okay / worried. A sample "knee pain, can't sleep" call came back worried, p = 0.75. Kept only when confidence ≥ 0.5, shown on the call page |
+| Document AI | added | "Share a photo" in a call. Parse job (sarvam-vision-v1), polled; the result arrives gzipped *without* a Content-Encoding header, so it is unpacked by hand. Blocks are joined in reading order, translated by the normal guarded path, sent as a caption tagged Photo, and kept in the transcript, so the summary sees it. Live test: an English prescription reached the Bengali listener in 4.3 s; Metformin 500 mg, the times and the drop count all survived |
+| Dictate | added | Mic button on the plan form, recording up to 25 s (MediaRecorder webm/opus; Dictate accepts webm, tested). The Hindi clip came back exact, with "12,000" written as a number |
+| Content Studio | no | User: too expensive (₹40 per minute of dubbing) |
+| Voice Agents (Samvaad) | not done | Agents are built in the Indus app; WhatsApp/text agents are enterprise-only |
+| Cowork | not possible | "Not generally available yet", contact sales |
+
+- **Dependency avoided:** python-multipart is not installed, so the two upload routes take the raw file as the request body, with options in the query string.
+- **Prices unknown:** Prism and Document AI prices weren't published where we looked. The ledger guesses Rs 10 per 1M Prism tokens and Rs 1.5 per page; check the dashboard.
+- **Bug caught live:** I inserted the new functions between `@asynccontextmanager` and `stt_stream`, so the decorator wrapped `decide` and live speech died ("'async_generator' object has no attribute…"). Mock tests can't see it (they never open the real speech socket). A browser check showed the notice. Fixed, and confirmed with one real hi_00 run (voice +1.26 s).

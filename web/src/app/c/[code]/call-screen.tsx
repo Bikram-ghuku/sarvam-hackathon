@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, Check, Copy, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from "lucide-react";
+import { AudioLines, Check, Copy, ImageUp, Mic, MicOff, PhoneOff, Square, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -236,7 +236,7 @@ function Room({ code, stream, join }: { code: string; stream: MediaStream | null
               <Caption key={c.key} reader={lang} ui={lang} c={{
                 name: names[c.speaker] ?? s.leftCall, isMe: c.speaker === me?.id, src: c.src,
                 original: c.original, text: c.text, lang: c.lang, stage: c.stage, ms: c.ms, voiceMs: c.voiceMs,
-                complete: c.complete, fixed: c.fixed,
+                complete: c.complete, fixed: c.fixed, photo: c.photo,
               }} />
             ))}
           </div>
@@ -365,6 +365,26 @@ function Invite({ code, s }: { code: string; s: Strings }) {
   );
 }
 
+/** A prescription or a letter: Sarvam Document AI reads it, the other person gets it in their language. */
+function PhotoButton({ call, btn, icon, s }: { call: ReturnType<typeof useCall>; btn: string; icon: object; s: Strings }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function send(f: File | undefined) {
+    if (!f) return;
+    setBusy(true); setErr("");
+    try { await call.sharePhoto(f); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+  return (
+    <label className={`${btn} cursor-pointer ${busy ? "opacity-60" : ""}`} title={err || undefined}>
+      <ImageUp {...icon} />
+      <span className="max-sm:sr-only">{busy ? s.photoReading : err || s.photo}</span>
+      <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy}
+        onChange={(e) => { send(e.target.files?.[0]); e.target.value = ""; }} />
+    </label>
+  );
+}
+
 function Controls({ call, s }: { call: ReturnType<typeof useCall>; s: Strings }) {
   const btn = "inline-flex h-12 items-center gap-2 rounded-[10px] px-4 text-[15px] transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-ember";
   const off = "bg-night-3 text-chalk hover:bg-[#2e2b27]";
@@ -388,6 +408,7 @@ function Controls({ call, s }: { call: ReturnType<typeof useCall>; s: Strings })
         </select>
       </label>
       <TestClips call={call} btn={`${btn} ${off}`} s={s} />
+      <PhotoButton call={call} btn={`${btn} ${off}`} icon={icon} s={s} />
       <button onClick={call.leave} className={`${btn} bg-bad text-white hover:bg-[#c81f1f]`}>
         <PhoneOff {...icon} />
         <span>{s.leave}</span>

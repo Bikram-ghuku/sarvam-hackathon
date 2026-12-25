@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { wsBase } from "./api";
+import { api, wsBase } from "./api";
 import { Mic, StreamPlayer, mulawToFloat, pcm16ToFloat } from "./audio";
 import type { Lang } from "./langs";
 
@@ -23,6 +23,7 @@ export type Caption = {
   voiceMs?: number;    // speech end -> first translated audio; negative: began before the end
   complete?: boolean;  // false while pieces of a sentence are still arriving
   fixed?: string[];
+  photo?: boolean;     // text read off a shared photo (Sarvam Document AI)
   at: number;
 };
 
@@ -144,7 +145,7 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
             upsertCaption({
               key: `${m.speaker}:${m.utt}`, speaker: m.speaker, utt: m.utt, src: m.src,
               original: m.original, stage: m.stage, text: m.text, lang: m.lang, ms: m.ms,
-              complete: m.complete, fixed: m.fixed, at: Date.now(),
+              complete: m.complete, fixed: m.fixed, photo: m.photo, at: Date.now(),
             });
             break;
           case "voice_start":
@@ -246,5 +247,7 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
   return {
     status, error, mock, me, peers, captions, talking, voiceActive, speaking, notice, relay, muted, voice, lang, levelOf,
     toggleMute, setVoice, setLang, leave, resumeAudio: () => ctx.current?.resume(), clip, playClip,
+    sharePhoto: (file: File) => api(`/api/rooms/${opts.code}/photo?peer=${meRef.current?.id ?? ""}`,
+      { method: "POST", body: file, headers: { "Content-Type": file.type || "image/jpeg" } }),
   };
 }

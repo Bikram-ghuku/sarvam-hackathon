@@ -164,6 +164,7 @@ class SpeakerPipeline:
         self._stt_q: asyncio.Queue = asyncio.Queue()
         self.down = Downsampler()
         self.utt = 0
+        self._photos = 0
         self.last_frame = 0.0
         self._tasks: set[asyncio.Task] = set()
         self._commits: asyncio.Queue = asyncio.Queue()
@@ -363,6 +364,26 @@ class SpeakerPipeline:
         finally:
             if self.stt is stt:
                 self.stt = None
+
+    async def share_photo(self, text: str):
+        """Text read off a photo the speaker shared (a prescription, a letter) goes to the other
+        person like a sentence they said: shown, translated, and kept in the call's transcript.
+        shortcut: translated as if written in the speaker's language; fine for one language, a
+        prescription in English read by a Hindi speaker is still understood by the translator."""
+        self._photos += 1
+        utt = 1_000_000 + self._photos             # never meets a spoken utterance number
+        self.room.broadcast({**self._caption("final", text, utt), "photo": True})
+        listener = next((p for p in self.room.peers.values() if p is not self.peer), None)
+        done = {}
+        if listener and listener.lang != self.peer.lang:
+            r = await self._translate(text, listener.lang)
+            if r:
+                done[listener.lang] = r[0]
+                listener.send({"type": "caption", "stage": "translated", "speaker": self.peer.id, "utt": utt,
+                               "src": self.peer.lang, "lang": listener.lang, "text": r[0], "original": text,
+                               "complete": True, "photo": True})
+        self.room.transcript.append({"t": time.time(), "speaker": self.peer.name, "lang": self.peer.lang,
+                                     "text": text, "translations": done, "photo": True})
 
     def _caption(self, stage: str, original: str, utt: int | None = None) -> dict:
         return {"type": "caption", "stage": stage, "speaker": self.peer.id,

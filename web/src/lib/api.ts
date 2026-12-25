@@ -79,5 +79,6 @@ export type CallRecord = {
   speakers: string[];
   contact_id: number | null;
   transcript: { t: number; speaker: string; lang: string; text: string; translations: Record<string, string> }[];
-  summary: null | { summary?: string; items?: SummaryItem[]; follow_ups?: string[]; promises?: string[]; dates?: string[] };
+  summary: null | { summary?: string; items?: SummaryItem[]; follow_ups?: string[]; promises?: string[]; dates?: string[];
+    mood?: "well" | "okay" | "worried" | null };   // Sarvam Prism
 };

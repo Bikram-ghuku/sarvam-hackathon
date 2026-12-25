@@ -266,7 +266,10 @@ including the ones that failed: [`log.md`](log.md).
 | **Sarvam Translate** (`sarvam-translate:v1`) | Into the 10 Indian languages: fully native script for elders, with the speaker's gender |
 | **Mayura** (`mayura:v1`) | Into English |
 | **Bulbul** (`bulbul:v3`, streaming) | Translated voice, `shubh` or `ishita` to match the speaker |
-| **Sarvam 105B** | The summary after each call, reasoning off |
+| **Sarvam 105B** via **Token Factory** (`/v1/chat/completions`) | The summary after each call, reasoning off |
+| **Sarvam Prism** (`sarvam-prism`, Decisions API) | After each call: did everyone sound well, ordinary or worried, with a calibrated probability (kept only above 0.5) |
+| **Document AI** (`sarvam-vision-v1`) | Share a photo in a call (a prescription, a letter): its text is read, translated and shown to the other person, and kept in the call's notes |
+| **Dictate** (`/v2/dictate`) | Speak a plan item instead of typing it; comes back as finished text in your language |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

@@ -22,7 +22,8 @@ import json
 import logging
 import secrets
 
-from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -299,6 +300,61 @@ async def summarise(call_id: int, user: dict = Depends(need_user)):
     if s is None:
         raise HTTPException(422, "Nothing was said in this call")
     return s
+
+
+async def _upload(request: Request, kind: str, limit: int) -> tuple[bytes, str]:
+    """A raw file body (no multipart dependency): its bytes and type, checked."""
+    mime = request.headers.get("content-type", "").split(";")[0]
+    if not mime.startswith(kind + "/"):
+        raise HTTPException(415, f"Send {kind}")
+    data = b""
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > limit:
+            raise HTTPException(413, "Too large")
+    if not data:
+        raise HTTPException(400, "Empty")
+    return data, mime
+
+
+@app.post("/api/rooms/{code}/photo")
+async def share_photo(code: str, peer: str, request: Request):
+    """Share a photo in a call: Sarvam Document AI reads it, the other person gets it translated."""
+    room = hub.get(code)
+    pipe = room.pipes.get(peer) if room else None
+    if not pipe:
+        raise HTTPException(404, "Not in this call")
+    data, mime = await _upload(request, "image", 8_000_000)
+    if MOCK:
+        text = "Paracetamol 500 mg, one tablet after dinner, for 5 days."
+    else:
+        if not room.charge(sarvam.PRICE["doc_page"]):
+            raise HTTPException(402, "This call has used its budget")
+        try:
+            async with httpx.AsyncClient() as http:
+                text = await sarvam.read_document(http, data, mime, pipe.peer.lang)
+        except Exception as e:  # noqa: BLE001
+            log.warning("photo in room %s failed: %s", code, e)
+            raise HTTPException(502, "The photo could not be read")
+    text = text.strip()[:900]               # one screen of text; long letters are cut
+    if not text:
+        raise HTTPException(422, "No text found in the photo")
+    await pipe.share_photo(text)
+    return {"ok": True}
+
+
+@app.post("/api/dictate")
+async def dictate(request: Request, user: dict = Depends(need_user)):
+    """Speak instead of typing: Sarvam Dictate turns a short clip into finished text."""
+    data, mime = await _upload(request, "audio", 2_000_000)
+    if MOCK:
+        return {"text": "Dida's eye checkup"}
+    try:
+        async with httpx.AsyncClient() as http:
+            return {"text": await sarvam.dictate(http, data, mime, user["lang"])}
+    except Exception as e:  # noqa: BLE001
+        log.warning("dictate failed: %s", e)
+        raise HTTPException(502, "That could not be heard. Try again")
 
 
 @app.websocket("/ws/rooms/{code}")

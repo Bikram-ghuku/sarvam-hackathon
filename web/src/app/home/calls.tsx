@@ -6,6 +6,9 @@ import { api, type CallCard, type CallRecord, type Contact } from "@/lib/api";
 import type { Lang } from "@/lib/langs";
 import { Dot, TwoScript, btn, card, focus, fromIso, ghost, icon, length, when } from "./kit";
 
+// how the call sounded, picked by Sarvam Prism when the summary is made
+const MOOD = { well: "Everyone sounded well", okay: "An ordinary call", worried: "Someone sounded unwell or worried" };
+
 // the calendar kinds, toned for the paper surface
 const PAPER_DOT: Record<string, string> = { call: "bg-postmark", checkup: "bg-[#5f7f9f]", followup: "bg-ink-3" };
 
@@ -180,6 +183,7 @@ export function CallDrawer({ id, contacts, me, onClose, onChanged }: {
               <section className="mt-6 rounded-[12px] bg-paper p-5 text-ink">
                 {s?.summary ? (
                   <>
+                    {s.mood && <p className="mb-2 text-[13px] text-ink-3">{MOOD[s.mood]}</p>}
                     <p className="text-[16px] leading-[1.6]">{s.summary}</p>
                     {(s.items?.length ?? 0) > 0 && (
                       <ul className="mt-4 flex flex-col gap-2 border-t border-ink/10 pt-4">

@@ -68,6 +68,12 @@ def _clean_items(items, day: dt.date) -> list[dict]:
     return out
 
 
+# Sarvam Prism picks one, with a calibrated probability: how did the family sound?
+MOOD = {"well": "the family sound well and cheerful",
+        "okay": "an ordinary call, nothing worrying",
+        "worried": "someone sounds unwell, lonely, upset or worried"}
+
+
 async def summarise(call_id: int) -> dict | None:
     call = store.get_call(call_id)
     if not call or not call["transcript"]:
@@ -80,14 +86,19 @@ async def summarise(call_id: int) -> dict | None:
              "items": [{"kind": "checkup", "title": "Dida's eye checkup", "who": "Dida",
                         "date": (day + dt.timedelta(days=2)).isoformat(), "time": "18:00"},
                        {"kind": "followup", "title": "Ask Rimi about her results", "who": "Rimi",
-                        "date": None, "time": None}]}
+                        "date": None, "time": None}], "mood": "okay"}
     else:
         async with httpx.AsyncClient() as http:
             raw = await sarvam.chat(http, [
                 {"role": "system", "content": PROMPT.format(weekday=day.strftime("%A"), date=day.isoformat())},
                 {"role": "user", "content": _lines(call)[:12000]}],
                 path="/v1/chat/completions", reasoning_effort=None, max_tokens=1200, temperature=0.2)
-        s = _parse(raw)
+            s = _parse(raw)
+            try:
+                a = (await sarvam.decide(http, _lines(call)[:12000], {"mood": {"type": "choice", "criteria": MOOD}}))["mood"]
+                s["mood"] = a["choice"] if a.get("confidence", 0) >= 0.5 else None
+            except Exception as e:  # noqa: BLE001
+                log.warning("mood for call %s failed: %s", call_id, e)
     s["items"] = _clean_items(s.get("items"), day)
     s["follow_ups"] = [it["title"] + (f' ({it["date"]})' if it["date"] else "") for it in s["items"]]
     store.set_summary(call_id, s)

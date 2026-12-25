@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Phone, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Mic, Phone, Plus, Square, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { api, type CalEvent, type Contact, type Kind } from "@/lib/api";
 import { LANGS, LANG_ORDER, type Lang } from "@/lib/langs";
 import {
@@ -275,7 +275,10 @@ export function DayPanel({ day, today, items, contacts, onChange, onCall, onOpen
             </button>
           ))}
         </div>
-        <input className={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={KIND[kind].hint} maxLength={120} aria-label="What" />
+        <div className="flex gap-2">
+          <input className={`${input} min-w-0 flex-1`} value={text} onChange={(e) => setText(e.target.value)} placeholder={KIND[kind].hint} maxLength={120} aria-label="What" />
+          <Dictate onText={(t) => setText(t.slice(0, 120))} />
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-2">
           <select className={input} value={who} onChange={(e) => setWho(e.target.value)} aria-label="Who">
             <option value="">Who</option>
@@ -291,3 +294,34 @@ export function DayPanel({ day, today, items, contacts, onChange, onCall, onOpen
   );
 }
 
+
+/** Say it instead of typing: Sarvam Dictate returns finished text in your language. */
+function Dictate({ onText }: { onText: (t: string) => void }) {
+  const rec = useRef<MediaRecorder | null>(null);
+  const [state, setState] = useState<"idle" | "rec" | "busy">("idle");
+  async function toggle() {
+    if (rec.current) { rec.current.stop(); return; }
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return; }
+    const r = new MediaRecorder(stream);
+    const parts: Blob[] = [];
+    r.ondataavailable = (e) => parts.push(e.data);
+    r.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      rec.current = null; setState("busy");
+      const blob = new Blob(parts, { type: r.mimeType.split(";")[0] || "audio/webm" });
+      try { onText((await api<{ text: string }>("/api/dictate", { method: "POST", body: blob, headers: { "Content-Type": blob.type } })).text); }
+      catch { /* nothing heard: the field stays as it was */ }
+      setState("idle");
+    };
+    r.start(); rec.current = r; setState("rec");
+    setTimeout(() => { if (rec.current === r) r.stop(); }, 25000);   // Dictate takes clips up to 30 s
+  }
+  return (
+    <button type="button" onClick={toggle} disabled={state === "busy"} aria-pressed={state === "rec"}
+      aria-label={state === "rec" ? "Stop and write it down" : "Say it"} title="Say it"
+      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] transition-colors duration-150 ${focus} ${state === "rec" ? "bg-chalk text-night" : "bg-night-3 text-chalk-2 hover:text-chalk"} disabled:opacity-60`}>
+      {state === "rec" ? <Square {...icon} /> : <Mic {...icon} />}
+    </button>
+  );
+}

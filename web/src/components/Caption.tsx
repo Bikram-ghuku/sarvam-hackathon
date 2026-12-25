@@ -13,6 +13,7 @@ export type CaptionView = {
   voiceMs?: number;
   complete?: boolean;     // false while the speaker is still talking and pieces arrive
   fixed?: string[];       // names or numbers the check corrected
+  photo?: boolean;        // read off a shared photo
 };
 
 function secs(ms?: number) {
@@ -40,6 +41,7 @@ export function Caption({ c, reader, ui = "en", dark = true, glass = false }: { 
       <header className={`flex items-baseline gap-2 text-[13px] ${t3}`}>
         <span className={`font-medium ${t2}`}>{c.isMe ? s.you : c.name}</span>
         <span className="text-[12px]">{langName(ui, c.src)}</span>
+        {c.photo && <span className="text-[12px]">· {s.photoTag}</span>}
         {(c.stage === "partial" || (translated && c.complete === false)) && <span className="ml-auto text-[12px]">{s.speaking}</span>}
       </header>
       <p lang={mainLang} className={`mt-1 text-[22px] leading-[1.4] ${c.stage === "partial" ? t2 : t1}`}>

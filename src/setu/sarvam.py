@@ -4,7 +4,9 @@ Raw HTTP/WebSocket rather than the SDK's pydantic models, so we control
 timing and never block on parsing. Facts from docs.sarvam.ai (2026-12-24).
 """
 
+import asyncio
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -38,7 +40,10 @@ TTS_PACE = float(os.environ.get("SETU_TTS_PACE", "1.15"))
 # --- credit safety -----------------------------------------------------------
 # Prices from sarvam.ai/api-pricing (2026-12-24), Rs = credits, pay-as-you-go.
 PRICE = {"stt_min": 0.49, "translate_1k": 2.0, "tts_v3_1k": 3.0, "tts_v4_1k": 2.0,
-         "chat_in_1m": 10.0, "chat_out_1m": 25.0}
+         "chat_in_1m": 10.0, "chat_out_1m": 25.0, "dictate_min": 0.5,
+         # shortcut: Prism and Document AI prices weren't published where we looked (2026-12-25);
+         # these are guesses for the ledger, check the dashboard if either is used a lot
+         "prism_1m": 10.0, "doc_page": 1.5}
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "runs" / "ledger.jsonl"
 CACHE = ROOT / "data" / "cache"
@@ -156,6 +161,51 @@ async def chat(http: httpx.AsyncClient, messages: list[dict], model: str = "sarv
     c.parent.mkdir(parents=True, exist_ok=True)
     c.write_text(out)
     return out
+
+
+async def decide(http: httpx.AsyncClient, state: str, questions: dict) -> dict:
+    """Sarvam Prism: calibrated answers to typed questions about `state`. Returns `answers`."""
+    guard(0.01)
+    r = await http.post(f"{API}/v2/systemone", json={"model": "sarvam-prism", "state": state, "questions": questions},
+                        headers=headers(), timeout=30)
+    r.raise_for_status()
+    j = r.json()
+    charge("prism", j.get("usage", {}).get("input_tokens", 0) / 1e6 * PRICE["prism_1m"], questions=list(questions))
+    return j["answers"]
+
+
+async def dictate(http: httpx.AsyncClient, audio: bytes, mime: str, lang: str) -> str:
+    """Sarvam Dictate: a spoken clip (up to 30 s) as finished, punctuated text."""
+    guard(0.25)
+    r = await http.post(f"{API}/v2/dictate", files={"file": ("clip", audio, mime)},
+                        data={"language_code": STT_LANGS[lang]}, headers=headers(), timeout=60)
+    r.raise_for_status()
+    j = r.json()
+    charge("dictate", j.get("usage", {}).get("audio_duration_s", 0) / 60 * PRICE["dictate_min"], lang=lang)
+    return j["text"]
+
+
+async def read_document(http: httpx.AsyncClient, data: bytes, mime: str, lang: str) -> str:
+    """Sarvam Document AI (sarvam-vision-v1): the text of a photo or scan, in reading order."""
+    guard(PRICE["doc_page"])
+    r = await http.post(f"{API}/doc-ai/v1/job/parse", files={"file": ("photo", data, mime)},
+                        data={"language": STT_LANGS[lang], "output_format": "md"}, headers=headers(), timeout=60)
+    r.raise_for_status()
+    job = r.json()["job_id"]
+    for _ in range(40):                     # a one-page photo took ~3 s in testing
+        await asyncio.sleep(1)
+        st = (await http.get(f"{API}/doc-ai/v1/job/{job}/status", headers=headers(), timeout=30)).json()
+        if st["status"] == "completed" or "fail" in st["status"] or st["status"] == "error":
+            break
+    if st["status"] != "completed":
+        raise RuntimeError(f"document job {st['status']}")
+    raw = (await http.get(f"{API}/doc-ai/v1/job/{job}/results", headers=headers(), timeout=30)).content
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)          # sent gzipped without a Content-Encoding header
+    pages = [p for d in json.loads(raw)["documents"] for p in d["pages"]]
+    charge("doc_ai", len(pages) * PRICE["doc_page"], pages=len(pages))
+    return "\n".join(b["text"] for p in sorted(pages, key=lambda p: p["page_num"])
+                     for b in sorted(p["blocks"], key=lambda b: b.get("reading_order", 0)) if b.get("text"))
 
 
 @asynccontextmanager
