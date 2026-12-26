@@ -8,7 +8,7 @@
 
 **A family voice call where everyone speaks their own language, translated while they are still talking**
 
-[Quick start](#getting-started) &middot; [How it works](#how-it-works) &middot; [Results](#testing-and-evaluation)
+**[Try it live](https://129-154-33-115.sslip.io)** &middot; [Quick start](#getting-started) &middot; [How it works](#how-it-works) &middot; [Results](#testing-and-evaluation)
 
 </div>
 
@@ -53,6 +53,9 @@ Hackathon, *Call Family More* track.
 > **The core idea.** Setu does not wait for you to finish. A small model we trained predicts where a
 > sentence can safely be cut, and that piece is translated and spoken while Setu keeps listening for
 > the rest. In English the translated voice often starts before the speaker has stopped.
+
+**Live:** https://129-154-33-115.sslip.io (real Sarvam calls, capped at 25 credits in total).
+Open it in two browsers or on two phones, start a call in one and join with the code in the other.
 
 **Demo video (27 s, with sound):** [docs/setu-demo.mp4](docs/setu-demo.mp4). A real recorded call:
 Dadu plays two Hindi test clips, Arjun hears and reads them in Bengali. The doctor's "5, no no, 6
@@ -174,7 +177,7 @@ need https for the microphone). Any Linux server with Docker works; we use Oracl
 3. Start it. Without a domain, `<your-ip-with-dashes>.sslip.io` points at your IP:
 
 ```sh
-DOMAIN=203-0-113-7.sslip.io EMAIL=you@example.com deploy/up.sh
+DOMAIN=203-0-113-7.sslip.io deploy/up.sh    # EMAIL=you@example.com for expiry notices
 ```
 
 GitHub Actions builds the two images (`.github/workflows/images.yml`), so even a 1 GB server only

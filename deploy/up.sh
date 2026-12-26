@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # First start on a fresh server: gets a Let's Encrypt certificate, then runs Setu.
-#   DOMAIN=1-2-3-4.sslip.io EMAIL=you@example.com deploy/up.sh
+#   DOMAIN=1-2-3-4.sslip.io [EMAIL=you@example.com] deploy/up.sh   (EMAIL: certificate expiry notices)
 # Images come from GitHub's registry; BUILD=1 builds them on this machine instead (needs ~3 GB RAM).
 # Later updates: git pull, then run this again.
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${DOMAIN:?set DOMAIN}" "${EMAIL:?set EMAIL for certificate expiry notices}"
+: "${DOMAIN:?set DOMAIN}"
+reg=(--register-unsafely-without-email); [[ -n "${EMAIL:-}" ]] && reg=(--email "$EMAIL" --no-eff-email)
 export DOMAIN
 grep -q '^SARVAM_API_KEY=.\+' ../.env 2>/dev/null || { echo "Put SARVAM_API_KEY=... in .env first"; exit 1; }
 dc() { docker compose -f compose.yml "$@"; }
@@ -18,7 +19,7 @@ if ! dc run --rm --entrypoint test certbot -f "$live/fullchain.pem"; then
   dc up -d nginx
   dc run --rm --entrypoint sh certbot -c "rm -rf $live /etc/letsencrypt/archive/$DOMAIN /etc/letsencrypt/renewal/$DOMAIN.conf"
   dc run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" \
-    --email "$EMAIL" --agree-tos --no-eff-email --non-interactive
+    "${reg[@]}" --agree-tos --non-interactive
   dc exec nginx nginx -s reload
 fi
 dc up -d
