@@ -1,0 +1,11 @@
+# Installed by the "Continuous deploy" steps in the README. Edit User, DOMAIN and SETU_DIR.
+[Unit]
+Description=Setu: pull and run the latest images
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=opc
+Environment=DOMAIN=129-154-33-115.sslip.io SETU_DIR=/home/opc/setu PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/setu-cd

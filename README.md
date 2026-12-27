@@ -184,7 +184,17 @@ GitHub Actions builds the two images (`.github/workflows/images.yml`), so even a
 downloads and runs them; add a few GB of swap there. `BUILD=1 deploy/up.sh` builds on the server
 instead (needs about 3 GB of memory). The server stops calling Sarvam once it has spent
 `SETU_BUDGET` credits in total (default 25, counted across restarts in the `/data` volume). To
-update: `git pull`, then run `deploy/up.sh` again.
+update by hand: `git pull`, then run `deploy/up.sh` again.
+
+**Continuous deploy.** The server can update itself. Every 5 minutes it downloads `deploy/` from
+`main`, pulls the images GitHub Actions built, and restarts only what changed. GitHub never needs a
+key to the server. Set `User`, `DOMAIN` and `SETU_DIR` in `deploy/setu-cd.service`, then:
+
+```sh
+sudo install -m 755 deploy/cd.sh /usr/local/bin/setu-cd
+sudo cp deploy/setu-cd.service deploy/setu-cd.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now setu-cd.timer
+```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
