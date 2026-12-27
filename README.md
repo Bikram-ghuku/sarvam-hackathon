@@ -329,6 +329,7 @@ including the ones that failed: [`log.md`](log.md).
 ```sh
 SETU_MOCK=1 uv run python tests/test_room_mock.py   # a two-person call, end to end, no credits
 uv run python tests/test_numbers.py                 # corrections, spoken times, Indian grouping
+uv run python tests/test_cuts_real.py               # early cuts on 12 real Saaras partial streams
 SETU_MOCK=1 uv run python tests/test_accounts.py    # accounts, calendar, call records
 uv run python tests/bench_ws.py                     # real latency over WebSockets (~1 credit per clip)
 ```
@@ -343,6 +344,12 @@ spoken pieces against the whole-sentence translation:
 | GRU + veto, 0.6 | −1.03 s | 78.4 | 1.96 |
 | **GRU + veto + verb-end, 0.6 (live)** | +0.88 s | **88.8** | 1.42 |
 | Wait for the whole sentence | +0.96 s | 100 | 1 |
+
+`tests/test_cuts_real.py` replays the real partial transcripts through the shipped model. In 11 of
+24 Hindi, Bengali and English directions, the first piece goes to translation before the speaker
+stops: "Mom, I booked your tickets" 1.73 s early, "दादी डॉक्टर ने बोला है" 2.26 s early. The other
+sentences wait for their end, as does the Bengali one that corrects its own amount ("দেড় লাখ … না না,
+দুই লাখ").
 
 On held-out text the GRU has test AUC 0.784 and cuts 2.40 words behind the speaker with 27.9% unsafe
 cuts, against 3.32 words and 41.5% for the hand rules.

@@ -119,7 +119,7 @@ def _verb_end(w: str, lang: str) -> bool:
     n = norm(w)
     if not n or lang not in _VERB_WORDS or n in _NOT_VERB[lang]:
         return False                         # no verb lists for this language
-    return n in {norm(x) for x in _VERB_WORDS[lang]} or (len(n) >= 3 and n.endswith(_VERB_SUFFIX[lang]))
+    return n in {norm(x) for x in _VERB_WORDS[lang]} or (len(n) >= 3 and n.endswith(tuple(norm(x) for x in _VERB_SUFFIX[lang])))
 
 
 class Committer:

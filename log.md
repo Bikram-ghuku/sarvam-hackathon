@@ -995,3 +995,16 @@ No early cut fired in either clip: Saaras sent each sentence as one final, so th
 - Images built by GitHub Actions (amd64) and pulled from GHCR (public). First CI build failed: `/calls/[id]` read `params` outside `<Suspense>`, which a production build refuses (only `next dev` had run before). Fixed and checked with a local `next build`.
 - Let's Encrypt failed once (OCI security list had 80/443 closed), worked after the user opened them. Registered without an email (EMAIL now optional in up.sh). Certificate valid to 2027-03-25, renewed by the certbot container.
 - Real call through the public site, hi_00 → bn: final +0.52 s, Bengali text +2.21 s, voice +2.45 s, voice ends +7.73 s (LAN laptop: text about +1.3 s). The small VM adds about 1 s. 0.51 credits.
+
+## 2026-12-26 — Early cuts on real speech: a Bengali bug, and a wrong claim corrected
+
+**Correction.** The 2026-12-25 bench said "Saaras sent each sentence as one final" when no early cut fired. Wrong: the recorded streams have a partial about every 0.3 s that keeps up with the speech. The model and its gates decide. Replaying the 12 real streams (`runs/latency-20261224-201601.json`) through the shipped Committer shows hi_00 > ta and > bn don't cut because the model isn't confident there; hi_00 > en cuts 1.26 s early.
+
+**Bug:** no Bengali source ever cut. `norm()` drops the Bengali nukta from the word but the verb-suffix list wasn't normalised, so "খায়নি" never matched "য়নি", and the verb-end gate blocked the cut. Fixed in `policy._verb_end` (suffixes normalised like the word lists).
+- bn_03 > hi now sends "বাবা আজ ওষুধ খায়নি" 0.74 s before the speaker stops.
+- bn_01 (self-corrected amount) still waits for the end. Right call.
+- Real streams, hi/bn/en: **11 of 24 directions** send a piece before the speaker stops (10 before the fix).
+
+**Test:** `tests/test_cuts_real.py` + `tests/fixtures/real_partials.json` (14 KB, the 12 partial streams). Fails without the fix, passes with it. Mock room, numbers and accounts tests still pass.
+
+**Not done:** future first-person Bengali verbs ("পৌঁছব") still don't count as verb ends; adding a bare "ব" suffix would also match nouns like "জবাব". Credits: 0.
