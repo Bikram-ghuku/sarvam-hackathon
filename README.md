@@ -186,14 +186,17 @@ instead (needs about 3 GB of memory). The server stops calling Sarvam once it ha
 `SETU_BUDGET` credits in total (default 25, counted across restarts in the `/data` volume). To
 update by hand: `git pull`, then run `deploy/up.sh` again.
 
-**Continuous deploy.** The server can update itself. Every 5 minutes it downloads `deploy/` from
-`main`, pulls the images GitHub Actions built, and restarts only what changed. GitHub never needs a
-key to the server. Set `User`, `DOMAIN` and `SETU_DIR` in `deploy/setu-cd.service`, then:
+**Continuous deploy.** After every image build on `main`, GitHub Actions connects to the server
+and runs `deploy/cd.sh`, which fetches `deploy/` and runs `up.sh`; only changed containers restart.
+The key it uses can run nothing else. One-time setup:
 
 ```sh
-sudo install -m 755 deploy/cd.sh /usr/local/bin/setu-cd
-sudo cp deploy/setu-cd.service deploy/setu-cd.timer /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now setu-cd.timer
+ssh-keygen -t ed25519 -N '' -f deploy-key                     # on your machine
+sudo install -m 755 deploy/cd.sh /usr/local/bin/setu-cd       # on the server, then add to ~/.ssh/authorized_keys:
+# restrict,command="DOMAIN=<domain> SETU_DIR=$HOME/setu /usr/local/bin/setu-cd" <contents of deploy-key.pub>
+gh secret set DEPLOY_KEY < deploy-key                         # back on your machine
+ssh-keyscan -t ed25519 <server-ip> | gh secret set DEPLOY_KNOWN_HOSTS
+gh variable set DEPLOY_HOST --body opc@<server-ip>
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

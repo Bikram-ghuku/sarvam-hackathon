@@ -29,3 +29,20 @@ jobs:
           tags: ghcr.io/${{ env.OWNER }}/setu-${{ matrix.part }}:latest
           cache-from: type=gha,scope=${{ matrix.part }}
           cache-to: type=gha,mode=max,scope=${{ matrix.part }}
+
+  # Pushes the new version to the server. DEPLOY_KEY may only run deploy/cd.sh there (a forced
+  # command in authorized_keys); DEPLOY_KNOWN_HOSTS pins the server's host key.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    concurrency: { group: deploy, cancel-in-progress: false }
+    steps:
+      - env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          printf '%s\n' "$HOSTS" > known_hosts
+          ssh -i key -o IdentitiesOnly=yes -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes \
+            "${{ vars.DEPLOY_HOST }}" deploy

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Continuous deploy, pull-based: the server fetches deploy/ from main and pulls the images GitHub
-# Actions built, so GitHub never needs a key to the server. Run by setu-cd.timer every 5 minutes;
+# Continuous deploy: after GitHub Actions builds the images, it connects with a deploy-only key
+# whose authorized_keys entry forces this script, which fetches deploy/ from main and runs up.sh.
 # `docker compose up -d` only restarts containers whose image or settings changed.
 # shortcut: a change to nginx.conf.template reaches nginx at its next restart, not at once.
 set -euo pipefail
