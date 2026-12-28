@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, wsBase } from "./api";
+import { api, BASE, wsBase } from "./api";
 import { Mic, StreamPlayer, mulawToFloat, pcm16ToFloat } from "./audio";
 import type { Lang } from "./langs";
 
@@ -231,7 +231,7 @@ export function useCall(opts: { code: string; name: string; lang: Lang; voice: b
     if (c.lang !== lang) setLang(c.lang);
     setClip(c.id);
     try {
-      await m.playClip(c.url, () => setClip((cur) => (cur === c.id ? null : cur)));
+      await m.playClip(BASE + c.url, () => setClip((cur) => (cur === c.id ? null : cur)));
     } catch {
       setClip(null);
       setNotice("That clip could not play");

@@ -8,7 +8,7 @@
 
 **A family voice call where everyone speaks their own language, translated while they are still talking**
 
-**[Try it live](https://129-154-33-115.sslip.io)** &middot; [Quick start](#getting-started) &middot; [How it works](#how-it-works) &middot; [Results](#testing-and-evaluation)
+**[Try it live](https://129-154-33-115.sslip.io/setu)** &middot; [Quick start](#getting-started) &middot; [How it works](#how-it-works) &middot; [Results](#testing-and-evaluation)
 
 </div>
 
@@ -54,7 +54,7 @@ Hackathon, *Call Family More* track.
 > sentence can safely be cut, and that piece is translated and spoken while Setu keeps listening for
 > the rest. In English the translated voice often starts before the speaker has stopped.
 
-**Live:** https://129-154-33-115.sslip.io (real Sarvam calls, capped at 25 credits in total).
+**Live:** https://129-154-33-115.sslip.io/setu (real Sarvam calls, capped at 25 credits in total).
 Open it in two browsers or on two phones, start a call in one and join with the code in the other.
 
 **Demo video (27 s, with sound):** [docs/setu-demo.mp4](docs/setu-demo.mp4). A real recorded call:
@@ -185,6 +185,11 @@ downloads and runs them; add a few GB of swap there. `BUILD=1 deploy/up.sh` buil
 instead (needs about 3 GB of memory). The server stops calling Sarvam once it has spent
 `SETU_BUDGET` credits in total (default 25, counted across restarts in the `/data` volume). To
 update by hand: `git pull`, then run `deploy/up.sh` again.
+
+nginx serves the web app at `/setu` and the API at `/setu-api` (the web image is built with
+`basePath: /setu`), and redirects every other path there, so old links keep working. Other apps
+can share the server: an nginx `location` in `~/setu/sites/<app>.location` (a path on this domain)
+or a `server` block in `~/setu/sites/<app>.conf` (their own domain).
 
 **Continuous deploy.** After every image build on `main`, GitHub Actions connects to the server
 and runs `deploy/cd.sh`, which fetches `deploy/` and runs `up.sh`; only changed containers restart.

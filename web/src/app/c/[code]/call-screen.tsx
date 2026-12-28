@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Caption } from "@/components/Caption";
 import { Logo } from "@/components/Logo";
 import { Orb } from "@/components/Orb";
-import { api } from "@/lib/api";
+import { api, BASE } from "@/lib/api";
 import { langName, savedLang, t, type Strings } from "@/lib/i18n";
 import { LANG_ORDER, LANGS, type Lang } from "@/lib/langs";
 import { useCall, type Caption as CaptionT, type Peer, type Relay, type TestClip } from "@/lib/useCall";
@@ -349,7 +349,7 @@ function Person({ name, lang, level, size, status, thinking, muted }: {
 
 function Invite({ code, s }: { code: string; s: Strings }) {
   const [copied, setCopied] = useState(false);
-  const link = typeof window !== "undefined" ? `${window.location.origin}/c/${code}` : "";
+  const link = typeof window !== "undefined" ? `${window.location.origin}${BASE}/c/${code}` : "";
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-night-1 px-5 py-4">
       <div>
@@ -425,7 +425,7 @@ function TestClips({ call, btn, s }: { call: ReturnType<typeof useCall>; btn: st
 
   useEffect(() => {
     if (!open || clips.length) return;
-    fetch("/clips/clips.json").then((r) => r.json()).then(setClips).catch(() => {});
+    fetch(`${BASE}/clips/clips.json`).then((r) => r.json()).then(setClips).catch(() => {});
   }, [open, clips.length]);
 
   useEffect(() => {

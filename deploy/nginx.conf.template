@@ -14,23 +14,28 @@ server {
     server_name ${DOMAIN};
     ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    absolute_redirect off;      # redirects keep the host and port the browser used
     client_max_body_size 10m;   # photo uploads are capped at 8 MB by the API
 
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
 
-    location /ws/ {             # live call audio
-        proxy_pass http://api:8000;
+    # Setu: the web app at /setu (built with basePath /setu), the API at /setu-api.
+    location /setu-api/ws/ {    # live call audio
+        proxy_pass http://api:8000/ws/;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
         proxy_read_timeout 1h;
         proxy_buffering off;
     }
-    location /api/  { proxy_pass http://api:8000; proxy_read_timeout 120s; }
-    location = /health { proxy_pass http://api:8000; }
-    location /      { proxy_pass http://web:3000; }
+    location /setu-api/ { proxy_pass http://api:8000/; proxy_read_timeout 120s; }
+    location = /setu    { proxy_pass http://web:3000; }
+    location /setu/     { proxy_pass http://web:3000; }
+    location = /health  { proxy_pass http://api:8000; }
+    # Old links (the bare domain, /c/<code>, /home) move under /setu.
+    location /          { return 301 /setu$request_uri; }
 
     # Other apps under a path of this domain, e.g. /new-app/ (~/setu/sites/*.location, not in git).
     include /etc/nginx/sites/*.location;

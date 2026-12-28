@@ -1,4 +1,5 @@
 // Mic capture with a voice gate, and playback of translated voice.
+import { BASE } from "./api";
 
 const FRAME_MS = 80;
 const PREROLL = 4;         // frames kept before speech opens (320 ms), so first syllables survive
@@ -27,7 +28,7 @@ export class Mic {
 
   async start(stream: MediaStream) {
     this.ctx = new AudioContext();
-    await this.ctx.audioWorklet.addModule("/worklets/capture.js");
+    await this.ctx.audioWorklet.addModule(`${BASE}/worklets/capture.js`);
     this.src = this.ctx.createMediaStreamSource(stream);
     this.node = new AudioWorkletNode(this.ctx, "setu-capture");
     this.node.port.onmessage = (e) => this.frame(e.data.pcm, e.data.rms);

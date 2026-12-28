@@ -4,8 +4,9 @@ import type { Lang } from "./langs";
 // and set NEXT_PUBLIC_SETU_API; in development the API runs on :8000 of the same host.
 export function apiBase(): string {
   const env = process.env.NEXT_PUBLIC_SETU_API;
-  if (typeof window === "undefined") return env && env !== "same-origin" ? env : "http://localhost:8000";
-  if (env === "same-origin") return window.location.origin;   // deploy/: nginx serves both on one host
+  if (typeof window === "undefined") return env && /^https?:/.test(env) ? env : "http://localhost:8000";
+  if (env === "same-origin") return window.location.origin;
+  if (env?.startsWith("/")) return window.location.origin + env;   // deploy/: nginx sends /setu-api to the API
   if (env) return env;
   return `${window.location.protocol}//${window.location.hostname}:8000`;
 }
@@ -13,6 +14,9 @@ export function apiBase(): string {
 export function wsBase(): string {
   return apiBase().replace(/^http/, "ws");
 }
+
+/** The web app's base path ("/setu" when deployed), for URLs Next.js doesn't prefix itself. */
+export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 const TOKEN = "setu.token";
 
