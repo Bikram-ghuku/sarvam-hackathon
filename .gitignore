@@ -17,3 +17,4 @@ ssh/
 
 # other apps' nginx configs on the server
 /sites/
+deploy/.nginx.sum

@@ -23,4 +23,7 @@ if ! dc run --rm --entrypoint test certbot -f "$live/fullchain.pem"; then
   dc exec nginx nginx -s reload
 fi
 dc up -d
+# nginx renders its template only at start, so restart it when the template changed
+sum=$(sha256sum nginx.conf.template | cut -d' ' -f1)
+if [[ "$(cat .nginx.sum 2>/dev/null)" != "$sum" ]]; then dc restart nginx && echo "$sum" > .nginx.sum; fi
 echo "Setu is live at https://$DOMAIN"
