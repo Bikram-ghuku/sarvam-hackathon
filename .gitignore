@@ -14,3 +14,6 @@ Sarvam-2.pdf
 
 # server login keys: never commit
 ssh/
+
+# other apps' nginx configs on the server
+/sites/
