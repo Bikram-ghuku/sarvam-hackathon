@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found, Bikram Ghuku</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6b221">
+<link rel="icon" href="/portfolio/favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Anek; src: url(/portfolio/fonts/latin.woff2) format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #f6b221; color: #1a1f4d; font: 400 20px/28px Anek, system-ui, sans-serif; }
+header, main { width: min(1328px, 100%); margin-inline: auto; padding-inline: 32px; }
+header { display: flex; align-items: center; height: 64px; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.brand { font-weight: 600; text-decoration: none; }
+main { flex: 1; display: grid; grid-template-columns: 7fr 5fr; gap: 48px 64px; align-content: center; align-items: center; padding-block: 32px 96px; }
+h1 { font-size: clamp(40px, 5.6vw, 80px); line-height: 1; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+p { margin-top: 24px; max-width: 32em; overflow-wrap: anywhere; }
+ul { list-style: none; padding: 0; border-top: 1px solid #1a1f4d40; }
+li a { display: block; padding: 16px 12px 14px; border-bottom: 1px solid #1a1f4d40; text-decoration: none; transition: background-color 150ms, color 150ms; }
+li a:hover, li a:focus-visible { background: #1a1f4d; color: #fff; }
+b { display: block; font-size: 26px; line-height: 32px; font-weight: 600; }
+@media (max-width: 800px) { header, main { padding-inline: 20px; } main { grid-template-columns: minmax(0, 1fr); align-content: start; } }
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">Bikram Ghuku</a></header>
+<main>
+  <div>
+    <h1>There is no page here</h1>
+    <p id="where">The link may be old, or the address may have a typo.</p>
+  </div>
+  <nav aria-label="Pages on this site">
+    <ul>
+      <li><a href="/"><b>Portfolio</b>Projects, open source and contact</a></li>
+      <li><a href="/setu"><b>Setu</b>Calls translated while you talk</a></li>
+      <li><a href="/slide-gen/"><b>Startup Pitch Deck</b>Ten slides from a product idea</a></li>
+      <li><a href="/car/"><b>Unlimited Drive</b>A driving game in the browser</a></li>
+    </ul>
+  </nav>
+</main>
+<script>
+// textContent, so an address can never add markup
+const path = location.pathname.length > 80 ? location.pathname.slice(0, 80) + "…" : location.pathname;
+document.getElementById("where").textContent = `Nothing is at ${path}. The link may be old, or the address may have a typo.`;
+</script>
+</body>
+</html>

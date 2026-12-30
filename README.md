@@ -187,8 +187,8 @@ instead (needs about 3 GB of memory). The server stops calling Sarvam once it ha
 update by hand: `git pull`, then run `deploy/up.sh` again.
 
 nginx serves the web app at `/setu` and the API at `/setu-api` (the web image is built with
-`basePath: /setu`), and redirects every other path there, so old links keep working. Other apps
-can share the server: an nginx `location` in `~/setu/sites/<app>.location` (a path on this domain)
+`basePath: /setu`), and redirects old links such as `/home` and `/c/<code>` there. Any other
+unknown address shows `deploy/404.html`. Other apps can share the server: an nginx `location` in `~/setu/sites/<app>.location` (a path on this domain)
 or a `server` block in `~/setu/sites/<app>.conf` (their own domain).
 
 **Continuous deploy.** After every image build on `main`, GitHub Actions connects to the server

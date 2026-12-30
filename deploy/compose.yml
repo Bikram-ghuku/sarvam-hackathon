@@ -20,6 +20,7 @@ services:
       - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,z   # z: SELinux hosts
       - certs:/etc/letsencrypt
       - acme:/var/www/certbot
+      - ./404.html:/etc/nginx/pages/404.html:ro,z
       - ../sites:/etc/nginx/sites:ro,z   # other apps on this server: one <name>.conf each
     # reload every 12 h so renewed certificates are picked up
     command: ["/bin/sh", "-c", "while :; do sleep 12h; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]

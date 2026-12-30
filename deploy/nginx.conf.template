@@ -34,8 +34,12 @@ server {
     location = /setu    { proxy_pass http://web:3000; }
     location /setu/     { proxy_pass http://web:3000; }
     location = /health  { proxy_pass http://api:8000; }
-    # Old links (the bare domain, /c/<code>, /home) move under /setu.
-    location /          { return 301 /setu$request_uri; }
+    # Setu's links from before it moved under /setu.
+    location ~ ^/(home|login|signup|calls|c)(/|$) { return 301 /setu$request_uri; }
+    # Any other address: deploy/404.html, shown in place with a 404 status.
+    location /          { return 404; }
+    error_page 404 /404.html;
+    location = /404.html { internal; root /etc/nginx/pages; add_header Cache-Control "no-cache" always; }
 
     # Other apps under a path of this domain, e.g. /new-app/ (~/setu/sites/*.location, not in git).
     include /etc/nginx/sites/*.location;
